@@ -1,0 +1,35 @@
+{
+  "name": "sigap-pens-gis-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Web Dashboard Berbasis GIS untuk Sistem Prediksi Risiko Kecelakaan Lalu Lintas Real-Time (IoT + Computer Vision + ML)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.4",
+    "maplibre-gl": "^5.3.0",
+    "next": "^15.3.2",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zustand": "^5.0.4"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "@tailwindcss/postcss": "^4.1.7",
+    "@types/node": "^22.15.18",
+    "@types/react": "^19.1.4",
+    "@types/react-dom": "^19.1.4",
+    "eslint": "^9.26.0",
+    "eslint-config-next": "^15.3.2",
+    "playwright-core": "^1.52.0",
+    "tailwindcss": "^4.1.7",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.3"
+  }
+}
