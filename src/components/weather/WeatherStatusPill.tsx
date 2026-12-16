@@ -56,7 +56,7 @@ export function WeatherStatusPill() {
 
   const tempDisplay =
     snapshot && snapshot.availability !== "UNAVAILABLE" && snapshot.temperatureC !== null
-      ? `${snapshot.temperatureC.toFixed(0)}°C`
+      ? `SBY ${snapshot.temperatureC.toFixed(0)}°C`
       : null;
 
   return (
@@ -68,9 +68,9 @@ export function WeatherStatusPill() {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-controls="weather-detail-popover"
-        aria-label="Lihat detail cuaca sekitar dari Open-Meteo dan sensor lokasi"
+        aria-label="Lihat detail cuaca kota Surabaya dari Open-Meteo dan sensor lokasi"
         onClick={() => setOpen((v) => !v)}
-        className="min-h-[44px] min-w-[44px] px-2.5 rounded-[4px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+        className="min-h-[44px] min-w-[44px] px-2.5 rounded-[4px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
         style={{
           backgroundColor: open
             ? "var(--accent-signal-bg)"
@@ -99,18 +99,17 @@ export function WeatherStatusPill() {
 
         {loading && !snapshot ? (
           <span className="font-mono-num text-[11px]" style={{ color: "var(--text-secondary)" }}>
-            Cuaca...
+            SBY ...
           </span>
         ) : isUnavailable || !snapshot ? (
           <span className="font-mono-num text-[11px]" style={{ color: "var(--text-secondary)" }}>
-            <span className="sm:hidden">N/A</span>
-            <span className="hidden sm:inline">Cuaca N/A</span>
+            SBY N/A
           </span>
         ) : (
           <>
-            <span className="font-mono-num font-bold">{tempDisplay ?? "N/A"}</span>
+            <span className="font-mono-num font-bold">{tempDisplay ?? "SBY N/A"}</span>
             <span
-              className="hidden xl:inline max-w-[130px] truncate font-normal"
+              className="hidden 2xl:inline max-w-[110px] truncate font-normal"
               style={{ color: "var(--text-secondary)" }}
             >
               {snapshot.conditionLabel ?? "Tidak dikenal"}

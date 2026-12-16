@@ -161,3 +161,101 @@ export function MlExplainabilityPanel() {
     </section>
   );
 }
+
+/**
+ * Slim read-only telemetry pipeline status strip (placed at bottom of right rail).
+ * Uses isolated Zustand selectors with zero mutations.
+ */
+export function PipelineStatusMiniStrip() {
+  const frame = useTrafficStore((s) => s.latestByNode[s.selectedNodeId]);
+  const streamPaused = useTrafficStore((s) => s.streamPaused);
+
+  if (!frame) return null;
+
+  const espStatus = frame.node_health.esp32_status;
+  const espLabel =
+    espStatus === "OFFLINE"
+      ? "OFFLINE"
+      : streamPaused
+        ? "PAUSED"
+        : `1Hz ${espStatus}`;
+
+  const cvFps = frame.node_health.edge_cv_fps;
+  const cvOffline = frame.node_health.edge_cv_status === "OFFLINE" || cvFps <= 0;
+  const cvLabel = cvOffline ? "0.0 FPS" : `${cvFps.toFixed(1)} FPS`;
+
+  const hasImputed = frame.fusion_meta.imputed_fields.length > 0;
+  const mlLabel = hasImputed ? "IMPUTED" : "OK";
+
+  const isManual = frame.actuator.triggered_by === "MANUAL_OVERRIDE";
+  const actLabel = isManual ? "MANUAL" : "AUTO";
+
+  return (
+    <div
+      role="status"
+      aria-label="Status pipeline fusi telemetri"
+      data-testid="pipeline-status-strip"
+      className="rounded-[6px] border px-3 py-2 font-mono-num text-[11px] flex flex-wrap items-center gap-x-1.5 gap-y-1"
+      style={{
+        backgroundColor: "var(--bg-surface)",
+        borderColor: "var(--border-subtle)",
+        color: "var(--text-secondary)",
+      }}
+    >
+      <span>
+        ESP32{" "}
+        <strong
+          style={{
+            color:
+              espStatus === "OFFLINE"
+                ? "var(--risk-critical-ink)"
+                : espStatus === "DEGRADED" || streamPaused
+                  ? "var(--risk-moderate-ink)"
+                  : "var(--risk-low-ink)",
+          }}
+        >
+          [{espLabel}]
+        </strong>
+      </span>
+      <span aria-hidden="true" style={{ color: "var(--text-muted)" }}>
+        →
+      </span>
+      <span>
+        Edge CV{" "}
+        <strong
+          style={{
+            color: cvOffline ? "var(--risk-critical-ink)" : "var(--text-primary)",
+          }}
+        >
+          [{cvLabel}]
+        </strong>
+      </span>
+      <span aria-hidden="true" style={{ color: "var(--text-muted)" }}>
+        →
+      </span>
+      <span>
+        XGBoost{" "}
+        <strong
+          style={{
+            color: hasImputed ? "var(--imputed-ink)" : "var(--risk-low-ink)",
+          }}
+        >
+          [{mlLabel}]
+        </strong>
+      </span>
+      <span aria-hidden="true" style={{ color: "var(--text-muted)" }}>
+        →
+      </span>
+      <span>
+        Aktuator{" "}
+        <strong
+          style={{
+            color: isManual ? "var(--risk-high-ink)" : "var(--accent-signal-ink)",
+          }}
+        >
+          [{actLabel}]
+        </strong>
+      </span>
+    </div>
+  );
+}

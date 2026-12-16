@@ -216,12 +216,49 @@ function buildGeoJsonCollections(
   };
 }
 
+function computeAllNodesBounds(
+  nodes: readonly BlackspotNode[]
+): [[number, number], [number, number]] | null {
+  let minLng = Number.POSITIVE_INFINITY;
+  let minLat = Number.POSITIVE_INFINITY;
+  let maxLng = Number.NEGATIVE_INFINITY;
+  let maxLat = Number.NEGATIVE_INFINITY;
+  let count = 0;
+
+  const extend = (lng: number, lat: number) => {
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) return;
+    if (lng < minLng) minLng = lng;
+    if (lat < minLat) minLat = lat;
+    if (lng > maxLng) maxLng = lng;
+    if (lat > maxLat) maxLat = lat;
+    count += 1;
+  };
+
+  for (const node of nodes) {
+    extend(node.longitude, node.latitude);
+    if (Array.isArray(node.segment_coordinates)) {
+      for (const pt of node.segment_coordinates) {
+        if (Array.isArray(pt) && pt.length === 2) {
+          extend(pt[0], pt[1]);
+        }
+      }
+    }
+  }
+
+  if (count < 2 || minLng === maxLng || minLat === maxLat) return null;
+  return [
+    [minLng, minLat],
+    [maxLng, maxLat],
+  ];
+}
+
 function applyLayerVisibility(map: MapLibreMap, layers: GisLayerVisibility): void {
   const setVis = (id: string, visible: boolean) => {
     if (map.getLayer(id)) {
       map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
     }
   };
+  setVis("corridor-segment-outer-rim", layers.corridors);
   setVis("corridor-segment-casing", layers.corridors);
   setVis("corridor-segment-line", layers.corridors);
   setVis("risk-buffer-fill", layers.buffers);
@@ -338,7 +375,24 @@ function attachTacticalOverlays(
     });
   }
 
-  // 5. Real Road Corridor Segments
+  // 5. Real Road Corridor Segments with high-contrast dual-theme casing
+  if (!map.getLayer("corridor-segment-outer-rim")) {
+    map.addLayer({
+      id: "corridor-segment-outer-rim",
+      type: "line",
+      source: SOURCE_SEGMENTS,
+      layout: {
+        "line-cap": "round",
+        "line-join": "round",
+      },
+      paint: {
+        "line-color": isDark ? "#CBD5E1" : "#0F172A",
+        "line-width": ["case", ["boolean", ["get", "selected"], false], 12, 9],
+        "line-opacity": isDark ? 0.65 : 0.82,
+      },
+    });
+  }
+
   if (!map.getLayer("corridor-segment-casing")) {
     map.addLayer({
       id: "corridor-segment-casing",
@@ -349,9 +403,9 @@ function attachTacticalOverlays(
         "line-join": "round",
       },
       paint: {
-        "line-color": isDark ? "#080B0F" : "#FFFFFF",
-        "line-width": ["case", ["boolean", ["get", "selected"], false], 11, 8],
-        "line-opacity": 0.9,
+        "line-color": isDark ? "#070A0E" : "#FFFFFF",
+        "line-width": ["case", ["boolean", ["get", "selected"], false], 9.5, 6.8],
+        "line-opacity": isDark ? 0.94 : 0.92,
       },
     });
   }
@@ -367,8 +421,8 @@ function attachTacticalOverlays(
       },
       paint: {
         "line-color": ["get", "color"],
-        "line-width": ["case", ["boolean", ["get", "selected"], false], 6, 4],
-        "line-opacity": 0.96,
+        "line-width": ["case", ["boolean", ["get", "selected"], false], 6, 4.2],
+        "line-opacity": 0.98,
       },
     });
   }
@@ -514,6 +568,7 @@ export function TacticalGisMap() {
   const mapReadyRef = useRef(false);
   const appliedThemeRef = useRef<ThemeMode>(useTrafficStore.getState().theme);
   const fallbackActiveRef = useRef(false);
+  const hasInitialBoundsFitRef = useRef(false);
   const layerVisRef = useRef<GisLayerVisibility>(DEFAULT_LAYERS);
   const userLocRef = useRef<{ lat: number; lng: number } | null>(null);
   const layerMenuWrapRef = useRef<HTMLDivElement | null>(null);
@@ -588,6 +643,19 @@ export function TacticalGisMap() {
         }
         mapReadyRef.current = true;
         attachTacticalOverlays(map, currentTheme, layerVisRef.current, userLocRef.current);
+
+        // Frame all blackspot corridors proportionally on first load
+        if (!hasInitialBoundsFitRef.current) {
+          hasInitialBoundsFitRef.current = true;
+          const initialBounds = computeAllNodesBounds(useTrafficStore.getState().nodes);
+          if (initialBounds) {
+            map.fitBounds(initialBounds, {
+              padding: { top: 72, right: 72, bottom: 56, left: 72 },
+              maxZoom: 14.4,
+              duration: 0,
+            });
+          }
+        }
       });
 
       map.on("error", () => {
@@ -818,6 +886,17 @@ export function TacticalGisMap() {
 
   const handleRecenterAll = () => {
     if (!mapRef.current || !mapReadyRef.current) return;
+    const bounds = computeAllNodesBounds(nodes);
+    if (bounds) {
+      mapRef.current.fitBounds(bounds, {
+        padding: { top: 72, right: 72, bottom: 56, left: 72 },
+        maxZoom: 14.4,
+        bearing: 0,
+        pitch: is3d ? 45 : 0,
+        duration: 500,
+      });
+      return;
+    }
     mapRef.current.easeTo({
       center: SURABAYA_DEFAULT_CENTER,
       zoom: SURABAYA_DEFAULT_ZOOM,
@@ -826,6 +905,27 @@ export function TacticalGisMap() {
       duration: 450,
     });
   };
+
+  // Listen for direct flyTo requests from Row 2 Quick Switcher & Global Hazard Badge
+  useEffect(() => {
+    const onFocusNode = (ev: Event) => {
+      const customEv = ev as CustomEvent<{ nodeId?: string }>;
+      const targetId = customEv.detail?.nodeId;
+      if (!targetId || !mapRef.current || !mapReadyRef.current) return;
+      const target = useTrafficStore
+        .getState()
+        .nodes.find((n) => n.node_id === targetId);
+      if (!target) return;
+      mapRef.current.flyTo({
+        center: [target.longitude, target.latitude],
+        zoom: Math.max(mapRef.current.getZoom(), 15.5),
+        duration: 550,
+        essential: true,
+      });
+    };
+    window.addEventListener("sigap:focus-node", onFocusNode);
+    return () => window.removeEventListener("sigap:focus-node", onFocusNode);
+  }, []);
 
   const handleToggle3d = () => {
     const next3d = !is3d;

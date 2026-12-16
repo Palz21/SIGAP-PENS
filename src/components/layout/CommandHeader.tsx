@@ -283,30 +283,33 @@ export function CommandHeader() {
   return (
     <>
       <header
-        className="sticky top-0 z-30 border-b px-3 sm:px-4 py-2"
+        className="sticky top-0 z-30 border-b px-3 sm:px-4 py-1.5"
         style={{
           backgroundColor: "var(--bg-surface)",
           borderColor: "var(--border-subtle)",
         }}
       >
-        <div className="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div className="max-w-[1680px] mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
           {/* Identity & Title */}
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <div
-              className="w-9 h-9 rounded-[4px] border flex items-center justify-center shrink-0"
+              className="w-8 h-8 rounded-[4px] border flex items-center justify-center shrink-0"
               style={{
                 backgroundColor: "var(--bg-elevated)",
                 borderColor: "var(--border-strong)",
                 color: "var(--accent-signal)",
               }}
             >
-              <RadarSignalIcon size={20} />
+              <RadarSignalIcon size={18} />
             </div>
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-bold leading-tight truncate m-0">
+              <h1 className="text-sm sm:text-[15px] font-bold leading-tight truncate m-0">
                 {isOperator ? "SIGAP-PENS Command Center" : "SIGAP-PENS: Info Risiko Jalan"}
               </h1>
-              <p className="text-[11px] truncate m-0" style={{ color: "var(--text-secondary)" }}>
+              <p
+                className="hidden xl:block text-[11px] truncate m-0 leading-tight"
+                style={{ color: "var(--text-secondary)" }}
+              >
                 {isOperator
                   ? "Prediksi Risiko Kecelakaan Real-Time (IoT, Edge CV & ML)"
                   : "Peta Pemantauan Koridor Rawan Kecelakaan Surabaya"}
@@ -314,11 +317,11 @@ export function CommandHeader() {
             </div>
           </div>
 
-          {/* Operational Controls */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Access Role Switch: Mode Operator <-> Mode Publik (Read-Only) */}
+          {/* Operational Controls (Single-row on lg:+, wraps cleanly on < lg:) */}
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 w-full lg:w-auto lg:shrink-0 min-w-0">
+            {/* Access Role Switch: Mode Operator <-> Mode Publik */}
             <div
-              className="inline-flex rounded-[4px] border p-0.5 gap-0.5"
+              className="inline-flex rounded-[4px] border p-0 gap-0.5"
               role="group"
               aria-label="Mode hak akses tampilan"
               style={{
@@ -332,7 +335,7 @@ export function CommandHeader() {
                 aria-pressed={isOperator}
                 data-testid="access-mode-operator-btn"
                 onClick={handleRequestOperatorUnlock}
-                className="min-h-[44px] px-2.5 sm:px-3 rounded-[3px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[44px] px-2.5 rounded-[3px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                 style={{
                   backgroundColor: isOperator ? "var(--accent-signal-bg)" : "transparent",
                   borderColor: isOperator ? "var(--accent-signal)" : "transparent",
@@ -340,15 +343,15 @@ export function CommandHeader() {
                 }}
               >
                 <CheckShieldIcon size={14} />
-                <span className="sm:hidden">{isOperator ? "Operator" : "Login"}</span>
-                <span className="hidden sm:inline">{isOperator ? "Mode Operator" : "Login Operator"}</span>
+                <span className="xl:hidden">{isOperator ? "Operator" : "Login"}</span>
+                <span className="hidden xl:inline">{isOperator ? "Mode Operator" : "Login Operator"}</span>
               </button>
               <button
                 type="button"
                 aria-pressed={!isOperator}
                 data-testid="access-mode-public-btn"
                 onClick={switchToPublicMode}
-                className="min-h-[44px] px-2.5 sm:px-3 rounded-[3px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[44px] px-2.5 rounded-[3px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                 style={{
                   backgroundColor: !isOperator ? "var(--risk-moderate-bg)" : "transparent",
                   borderColor: !isOperator ? "var(--risk-moderate-border)" : "transparent",
@@ -356,38 +359,19 @@ export function CommandHeader() {
                 }}
               >
                 <LockKeyholeIcon size={14} />
-                <span className="sm:hidden">Publik</span>
-                <span className="hidden sm:inline">Mode Publik</span>
+                <span className="xl:hidden">Publik</span>
+                <span className="hidden xl:inline">Mode Publik</span>
               </button>
             </div>
 
             {isOperator ? (
               <>
-                {/* Transport Status Indicator (Real State Only, Operator View) */}
+                {/* Unified Transport Mode + Live Status Dot & Latency Toggle */}
                 <div
-                  className="hidden lg:flex items-center gap-2 px-2.5 min-h-[44px] rounded-[4px] border text-xs"
-                  style={{
-                    backgroundColor: "var(--bg-elevated)",
-                    borderColor: "var(--border-subtle)",
-                  }}
-                  data-testid="transport-status-pill"
-                >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: statusColor }}
-                    aria-hidden="true"
-                  />
-                  <span className="font-mono-num font-semibold">{transportState}</span>
-                  <span className="font-mono-num text-[11px]" style={{ color: "var(--text-muted)" }}>
-                    {selectedFrame ? `${selectedFrame.fusion_meta.e2e_latency_ms}ms` : "0ms"}
-                  </span>
-                </div>
-
-                {/* Dual-Mode Switch: SIMULATOR vs LIVE (Operator View Only) */}
-                <div
-                  className="inline-flex rounded-[4px] border p-0.5 gap-0.5"
+                  className="inline-flex rounded-[4px] border p-0 gap-0.5"
                   role="group"
-                  aria-label="Mode sumber data"
+                  aria-label="Mode sumber data dan status koneksi"
+                  data-testid="transport-status-pill"
                   style={{
                     backgroundColor: "var(--bg-elevated)",
                     borderColor: "var(--border-strong)",
@@ -398,28 +382,60 @@ export function CommandHeader() {
                     aria-pressed={mode === "SIMULATOR"}
                     data-testid="mode-btn-simulator"
                     onClick={() => setMode("SIMULATOR")}
-                    className="min-h-[44px] px-2.5 sm:px-3 rounded-[3px] border text-xs font-semibold transition-colors"
+                    className="min-h-[44px] px-2.5 rounded-[3px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                     style={{
                       backgroundColor: mode === "SIMULATOR" ? "var(--accent-signal-bg)" : "transparent",
                       borderColor: mode === "SIMULATOR" ? "var(--accent-signal)" : "transparent",
                       color: mode === "SIMULATOR" ? "var(--accent-signal-ink)" : "var(--text-secondary)",
                     }}
                   >
-                    SIMULASI
+                    {mode === "SIMULATOR" ? (
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: statusColor }}
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                    <span>SIMULASI</span>
+                    {mode === "SIMULATOR" ? (
+                      <>
+                        <span className="font-mono-num text-[11px] opacity-90">
+                          {selectedFrame ? `${selectedFrame.fusion_meta.e2e_latency_ms}ms` : "0ms"}
+                        </span>
+                        <span className="sr-only">{transportState}</span>
+                      </>
+                    ) : null}
                   </button>
                   <button
                     type="button"
                     aria-pressed={mode === "LIVE"}
                     data-testid="mode-btn-live"
                     onClick={() => setMode("LIVE")}
-                    className="min-h-[44px] px-2.5 sm:px-3 rounded-[3px] border text-xs font-semibold transition-colors"
+                    className="min-h-[44px] px-2.5 rounded-[3px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                     style={{
                       backgroundColor: mode === "LIVE" ? "var(--risk-low-bg)" : "transparent",
                       borderColor: mode === "LIVE" ? "var(--risk-low-border)" : "transparent",
                       color: mode === "LIVE" ? "var(--risk-low-ink)" : "var(--text-secondary)",
                     }}
                   >
-                    LIVE WS
+                    {mode === "LIVE" ? (
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: statusColor }}
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                    <span>LIVE WS</span>
+                    {mode === "LIVE" ? (
+                      <>
+                        <span className="font-mono-num text-[11px] opacity-90">
+                          {transportState === "CONNECTED"
+                            ? `${selectedFrame ? selectedFrame.fusion_meta.e2e_latency_ms : 0}ms`
+                            : transportState}
+                        </span>
+                        <span className="sr-only">{transportState}</span>
+                      </>
+                    ) : null}
                   </button>
                 </div>
 
@@ -429,7 +445,7 @@ export function CommandHeader() {
                   onClick={() => setStreamPaused(!streamPaused)}
                   aria-label={streamPaused ? "Lanjutkan aliran telemetri 1 Hz" : "Jeda aliran telemetri 1 Hz"}
                   data-testid="stream-pause-btn"
-                  className="min-h-[44px] min-w-[44px] px-2.5 rounded-[4px] border text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                  className="min-h-[44px] min-w-[44px] px-2.5 rounded-[4px] border text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                   style={{
                     backgroundColor: streamPaused ? "var(--risk-moderate-bg)" : "var(--bg-elevated)",
                     borderColor: streamPaused ? "var(--risk-moderate-border)" : "var(--border-strong)",
@@ -442,7 +458,7 @@ export function CommandHeader() {
               </>
             ) : (
               <div
-                className="hidden sm:flex items-center gap-2 px-2.5 min-h-[44px] rounded-[4px] border text-xs"
+                className="hidden sm:flex items-center gap-2 px-2.5 min-h-[44px] rounded-[4px] border text-xs whitespace-nowrap"
                 style={{
                   backgroundColor: "var(--bg-elevated)",
                   borderColor: "var(--border-subtle)",
@@ -458,7 +474,7 @@ export function CommandHeader() {
               </div>
             )}
 
-            {/* Ambient Weather Pill (Open-Meteo + Local Sensor Popover) */}
+            {/* Ambient City Weather Pill (SBY XX°C, Open-Meteo + Local Sensor Popover) */}
             <WeatherStatusPill />
 
             {/* 1-Click Dark Command / High-Contrast Daylight Toggle */}
@@ -471,7 +487,7 @@ export function CommandHeader() {
                   : "Ubah ke Dark Command Mode untuk ruang kendali"
               }
               data-testid="theme-toggle-btn"
-              className="min-h-[44px] min-w-[44px] px-3 rounded-[4px] border text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+              className="min-h-[44px] min-w-[44px] px-2.5 rounded-[4px] border text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
               style={{
                 backgroundColor: "var(--bg-elevated)",
                 borderColor: "var(--border-strong)",
@@ -480,7 +496,7 @@ export function CommandHeader() {
             >
               {theme === "dark" ? <DaySunIcon size={16} /> : <NightMoonIcon size={16} />}
               <span className="hidden sm:inline">
-                {theme === "dark" ? "Daylight" : "Dark Mode"}
+                {theme === "dark" ? "Daylight" : "Dark"}
               </span>
             </button>
           </div>

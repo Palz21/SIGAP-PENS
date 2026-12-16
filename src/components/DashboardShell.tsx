@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { ActuatorMirrorPanel } from "@/components/actuator/ActuatorMirrorPanel";
 import { TelemetryAnalyticsDeck } from "@/components/charts/TelemetryAnalyticsDeck";
@@ -11,16 +12,21 @@ import {
 } from "@/components/icons/TacticalIcons";
 import { CommandHeader } from "@/components/layout/CommandHeader";
 import { IncidentLogExportPanel } from "@/components/logs/IncidentLogExportPanel";
-import { MlExplainabilityPanel } from "@/components/ml/MlExplainabilityPanel";
+import {
+  MlExplainabilityPanel,
+  PipelineStatusMiniStrip,
+} from "@/components/ml/MlExplainabilityPanel";
 import { NodeHealthAndEditorPanel } from "@/components/nodes/NodeHealthAndEditorPanel";
 import { FieldTestSimulatorPanel } from "@/components/simulator/FieldTestSimulatorPanel";
 import { TelemetryGrid } from "@/components/telemetry/TelemetryGrid";
+import { RISK_METADATA } from "@/config/blackspots";
 import { useTelemetryRuntime } from "@/hooks/useTelemetryRuntime";
 import {
   useTrafficStore,
   type BottomDeckTab,
   type MobileNavTab,
 } from "@/store/useTrafficStore";
+import type { RiskLevel } from "@/types/telemetry";
 
 const TacticalGisMap = dynamic(
   () => import("@/components/map/TacticalGisMap").then((m) => m.TacticalGisMap),
@@ -42,11 +48,28 @@ const TacticalGisMap = dynamic(
 );
 
 const COMMAND_TABS: Array<{ id: BottomDeckTab; label: string }> = [
-  { id: "analytics", label: "Overview & Analitik" },
-  { id: "simulator", label: "Simulator Lapangan" },
-  { id: "incidents", label: "Log & Export Bab 4" },
-  { id: "nodes", label: "Kesehatan Node & Koordinat" },
+  { id: "analytics", label: "Overview" },
+  { id: "simulator", label: "Simulator" },
+  { id: "incidents", label: "Log & Bab 4" },
+  { id: "nodes", label: "Kesehatan Node" },
 ];
+
+function formatShortNodeCode(nodeId: string): string {
+  const match = /^BS-.*-(\d+)$/i.exec(nodeId.trim());
+  if (match?.[1]) return `BS-${match[1]}`;
+  return nodeId.slice(0, 6);
+}
+
+function formatNowWib(): string {
+  const str = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).format(new Date());
+  return `${str.replace(/\./g, ":")} WIB`;
+}
 
 export function DashboardShell() {
   useTelemetryRuntime();
@@ -54,80 +77,221 @@ export function DashboardShell() {
   const bottomTab = useTrafficStore((s) => s.bottomTab);
   const mobileTab = useTrafficStore((s) => s.mobileTab);
   const accessMode = useTrafficStore((s) => s.accessMode);
+  const nodes = useTrafficStore((s) => s.nodes);
+  const selectedNodeId = useTrafficStore((s) => s.selectedNodeId);
+  const latestByNode = useTrafficStore((s) => s.latestByNode);
   const incidentCount = useTrafficStore((s) => s.incidentLogs.length);
   const activeFaultCount = useTrafficStore(
     (s) => Object.values(s.faults).filter(Boolean).length
   );
   const setBottomTab = useTrafficStore((s) => s.setBottomTab);
   const setMobileTab = useTrafficStore((s) => s.setMobileTab);
+  const setSelectedNodeId = useTrafficStore((s) => s.setSelectedNodeId);
+
+  const [clockWib, setClockWib] = useState<string>("--:--:-- WIB");
+
+  useEffect(() => {
+    setClockWib(formatNowWib());
+    const id = window.setInterval(() => {
+      setClockWib(formatNowWib());
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const isOperator = accessMode === "OPERATOR";
+
+  const globalHazard = useMemo(() => {
+    let urgentCount = 0;
+    let hasCritical = false;
+    let topNode = nodes[0] ?? null;
+    let topRank = -1;
+    let topConf = -1;
+
+    for (const node of nodes) {
+      const frame = latestByNode[node.node_id];
+      const risk: RiskLevel = frame?.ml_prediction.risk_level ?? "Low";
+      const rank = RISK_METADATA[risk].rank;
+      const conf = frame?.ml_prediction.confidence ?? 0;
+
+      if (risk === "High" || risk === "Critical") {
+        urgentCount += 1;
+        if (risk === "Critical") hasCritical = true;
+      }
+      if (rank > topRank || (rank === topRank && conf > topConf)) {
+        topRank = rank;
+        topConf = conf;
+        topNode = node;
+      }
+    }
+
+    return { urgentCount, hasCritical, topNode };
+  }, [nodes, latestByNode]);
+
+  const handleQuickFlyTo = (nodeId: string) => {
+    setSelectedNodeId(nodeId);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("sigap:focus-node", { detail: { nodeId } })
+      );
+    }
+  };
 
   return (
     <div className="min-h-dvh flex flex-col">
       <CommandHeader />
 
-      {/* Top Operational View Switcher (Operator Mode Only; single unique DOM instance per deck-tab-*) */}
+      {/* Row 2 Operational Sub-Bar (Operator Mode Only: Left 4 Tabs + Right Mono Quick Switcher / Hazard / WIB Clock) */}
       {isOperator ? (
         <div
           className={
             mobileTab === "logs"
-              ? "border-b px-3 sm:px-4 py-2"
-              : "hidden md:block border-b px-3 sm:px-4 py-2"
+              ? "border-b px-3 sm:px-4 py-1"
+              : "hidden md:block border-b px-3 sm:px-4 py-1"
           }
           style={{
             backgroundColor: "var(--bg-surface)",
             borderColor: "var(--border-subtle)",
           }}
         >
-          <div
-            role="tablist"
-            aria-label="Pilih panel operasional"
-            className="max-w-[1680px] mx-auto flex flex-wrap items-center gap-1.5"
-          >
-            {COMMAND_TABS.map((tab) => {
-              const active = bottomTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  data-testid={`deck-tab-${tab.id}`}
-                  onClick={() => setBottomTab(tab.id)}
-                  className="min-h-[44px] px-3.5 rounded-[4px] border text-xs font-semibold inline-flex items-center gap-2 transition-colors"
-                  style={{
-                    backgroundColor: active ? "var(--accent-signal-bg)" : "var(--bg-elevated)",
-                    borderColor: active ? "var(--accent-signal)" : "var(--border-subtle)",
-                    color: active ? "var(--accent-signal-ink)" : "var(--text-secondary)",
-                  }}
-                >
-                  <span>{tab.label}</span>
-                  {tab.id === "incidents" && incidentCount > 0 ? (
-                    <span
-                      className="font-mono-num text-[10px] px-1.5 py-0.5 rounded-[3px]"
+          <div className="max-w-[1680px] mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+            {/* Left: 4 Navigation Tabs */}
+            <div
+              role="tablist"
+              aria-label="Pilih panel operasional"
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {COMMAND_TABS.map((tab) => {
+                const active = bottomTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    data-testid={`deck-tab-${tab.id}`}
+                    onClick={() => setBottomTab(tab.id)}
+                    className="min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                    style={{
+                      backgroundColor: active ? "var(--accent-signal-bg)" : "var(--bg-elevated)",
+                      borderColor: active ? "var(--accent-signal)" : "var(--border-subtle)",
+                      color: active ? "var(--accent-signal-ink)" : "var(--text-secondary)",
+                    }}
+                  >
+                    <span>{tab.label}</span>
+                    {tab.id === "incidents" && incidentCount > 0 ? (
+                      <span
+                        className="font-mono-num text-[10px] px-1.5 py-0.5 rounded-[3px]"
+                        style={{
+                          backgroundColor: "var(--bg-surface)",
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        {incidentCount}
+                      </span>
+                    ) : null}
+                    {tab.id === "simulator" && activeFaultCount > 0 ? (
+                      <span
+                        className="font-mono-num text-[10px] px-1.5 py-0.5 rounded-[3px]"
+                        style={{
+                          backgroundColor: "var(--imputed-bg)",
+                          color: "var(--imputed-ink)",
+                        }}
+                      >
+                        {activeFaultCount} FAULT
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Right: Mono Operational Strip (BS-01..BS-04 Quick Switcher + Global Hazard Badge + Live WIB Clock) */}
+            <div className="hidden md:flex flex-wrap lg:flex-nowrap items-center gap-1.5 font-mono-num text-xs lg:shrink-0 min-w-0">
+              <div
+                className="inline-flex items-center gap-1"
+                role="group"
+                aria-label="Akses cepat titik blackspot"
+              >
+                {nodes.slice(0, 6).map((node) => {
+                  const risk: RiskLevel =
+                    latestByNode[node.node_id]?.ml_prediction.risk_level ?? "Low";
+                  const active = node.node_id === selectedNodeId;
+                  return (
+                    <button
+                      key={node.node_id}
+                      type="button"
+                      data-testid={`quick-switch-${node.node_id}`}
+                      aria-pressed={active}
+                      aria-label={`Fokus peta ke ${node.location_name} (${risk})`}
+                      onClick={() => handleQuickFlyTo(node.node_id)}
+                      className="min-h-[44px] px-2 rounded-[4px] border inline-flex items-center gap-1.5 text-[11px] font-semibold transition-colors whitespace-nowrap"
                       style={{
-                        backgroundColor: "var(--bg-surface)",
-                        color: "var(--text-primary)",
+                        backgroundColor: active ? "var(--accent-signal-bg)" : "var(--bg-elevated)",
+                        borderColor: active ? "var(--accent-signal)" : "var(--border-subtle)",
+                        color: active ? "var(--accent-signal-ink)" : "var(--text-secondary)",
                       }}
                     >
-                      {incidentCount}
-                    </span>
-                  ) : null}
-                  {tab.id === "simulator" && activeFaultCount > 0 ? (
-                    <span
-                      className="font-mono-num text-[10px] px-1.5 py-0.5 rounded-[3px]"
-                      style={{
-                        backgroundColor: "var(--imputed-bg)",
-                        color: "var(--imputed-ink)",
-                      }}
-                    >
-                      {activeFaultCount} FAULT
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: RISK_METADATA[risk].colorBright }}
+                        aria-hidden="true"
+                      />
+                      <span>{formatShortNodeCode(node.node_id)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                data-testid="global-hazard-badge"
+                onClick={() => {
+                  if (globalHazard.topNode) {
+                    handleQuickFlyTo(globalHazard.topNode.node_id);
+                  }
+                }}
+                aria-label="Lompat ke titik blackspot dengan risiko tertinggi"
+                className="min-h-[44px] px-2.5 rounded-[4px] border inline-flex items-center gap-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors"
+                style={{
+                  backgroundColor:
+                    globalHazard.urgentCount > 0
+                      ? globalHazard.hasCritical
+                        ? "var(--risk-critical-bg)"
+                        : "var(--risk-high-bg)"
+                      : "var(--risk-low-bg)",
+                  borderColor:
+                    globalHazard.urgentCount > 0
+                      ? globalHazard.hasCritical
+                        ? "var(--risk-critical-border)"
+                        : "var(--risk-high-border)"
+                      : "var(--risk-low-border)",
+                  color:
+                    globalHazard.urgentCount > 0
+                      ? globalHazard.hasCritical
+                        ? "var(--risk-critical-ink)"
+                        : "var(--risk-high-ink)"
+                      : "var(--risk-low-ink)",
+                }}
+              >
+                <span>
+                  {globalHazard.urgentCount > 0
+                    ? `${globalHazard.urgentCount} High/Critical`
+                    : `${nodes.length}/${nodes.length} Normal`}
+                </span>
+              </button>
+
+              <span
+                data-testid="header-wib-clock"
+                className="hidden xl:inline-flex items-center min-h-[44px] px-2.5 rounded-[4px] border text-[11px] whitespace-nowrap"
+                style={{
+                  backgroundColor: "var(--bg-elevated)",
+                  borderColor: "var(--border-subtle)",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                {clockWib}
+              </span>
+            </div>
           </div>
         </div>
       ) : null}
@@ -160,7 +324,7 @@ export function DashboardShell() {
             <TacticalGisMap />
           </div>
 
-          {/* Right Tactical Stack (Operator Mode Only: ML Explainability + Actuator Mirror) */}
+          {/* Right Tactical Stack (Operator Mode Only: ML Explainability + Actuator Mirror + Pipeline Mini-Strip) */}
           {isOperator ? (
             <div className="flex flex-col gap-3 min-w-0">
               <div
@@ -175,6 +339,16 @@ export function DashboardShell() {
 
               <div className={mobileTab === "actuator" ? "block" : "hidden md:block"}>
                 <ActuatorMirrorPanel />
+              </div>
+
+              <div
+                className={
+                  mobileTab === "map" || mobileTab === "telemetry" || mobileTab === "actuator"
+                    ? "block"
+                    : "hidden md:block"
+                }
+              >
+                <PipelineStatusMiniStrip />
               </div>
             </div>
           ) : null}
