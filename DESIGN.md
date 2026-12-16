@@ -64,28 +64,34 @@ Setiap tingkat risiko wajib dipasangkan antara warna + label teks + ikon bentuk 
 
 ---
 
-## 4. Arsitektur Layout & Responsivitas (R-03, R-05, C-3)
+## 4. Arsitektur Layout Dual-Role & GIS Upgrade (R-03, R-05, C-3, R-31)
 
-Keputusan utama operator pada layar ini: **melihat lokasi rawan di peta, memverifikasi 6 parameter fusi dan alasan prediksi ML, serta memastikan atau menguji peringatan aktuator lapangan.**
+Keputusan utama bergantung pada peran aktif (`accessMode`), dengan **satu kanvas MapLibre GL JS persisten (`zero remount`)**:
 
-1. **Desktop Control Room (`>= 1280px`, diverifikasi di `1440x900`):**
-   - Header operasional ringkas (`56px`): Identitas sistem (`SIGAP-PENS Command Center`), pemilih hak akses (`Mode Operator` vs `Mode Publik (Read-Only)` dengan verifikasi PIN `2026`), pemilih mode sumber data (`SIMULASI` / `LIVE`), status transport & latensi, tombol Jeda/Lanjut aliran, dan tombol tema (`Dark Command` / `Daylight`).
-   - Zona Utama: Peta GIS MapLibre GL JS dengan vektor tile bebas kunci OpenFreeMap (kiri, ~60% lebar) + Panel Inspeksi Segmen Aktif (kanan, ~40% lebar) berisi Ringkasan Risiko ML + Explainability + metadata `speed_limit_kmh` & `ROI Δd`, 6 Kartu Parameter Fusi (`T, RH, L, R, D, St` lengkap dengan badge kepatuhan batas kecepatan dan acuan meter `Δd`), serta Cermin Aktuator Lokal.
-   - Dek Bawah Beralih Tab: `Grafik Time-Series & Edge CV` (dengan strip kalibrasi fisik `ROI Δd`), `Simulator & Fault Injection`, `Log Insiden & Export Bab 4` (`sigap-pens-bab4-*`), serta `Kesehatan Node & Koordinat` (mendukung edit `speed_limit_kmh` dan `roi_distance_m`).
+1. **Mode Operator / Admin Command Center (`accessMode === "OPERATOR"`):**
+   - **Header & Bar Navigasi Terpadu (`>= 44px`):** Identitas `SIGAP-PENS Command Center`, sakelar hak akses (`Mode Operator` vs `Mode Publik`), mode sumber data (`SIMULASI` / `LIVE WS`), status latensi, tombol Jeda/Lanjut, tema (`Dark Command` / `Daylight`), serta tab operasi atas (`Overview & Analitik`, `Simulator Lapangan`, `Log & Export Bab 4`, `Kesehatan Node`).
+   - **Baris 1 (Desktop `>= 1280px`):** Peta GIS Taktis kiri (~61%) dipasangkan dengan tumpukan kanan (~39%) berisi Ringkasan Risiko ML (probabilitas valid 100%, faktor pemicu, kalibrasi segmen) dan Cermin Aktuator Lokal (LED dot-matrix, Buzzer sesuai Tabel 3.2, Manual Override 2 langkah).
+   - **Baris 2 (Strip Telemetri Horizontal 6 Kolom):** 6 kartu parameter `X = [T, RH, L, R, D, St]` dilengkapi sparkline riwayat 24 sampel, bar kepatuhan batas kecepatan `St`, referensi fisik `ROI Δd` meter, dan badge `IMPUTED`.
+   - **Baris 3 (Dek Analitik & Operasi):** Pada tab `Overview & Analitik`, grafik korelasi 60 sampel + bar komposisi kendaraan YOLO berdampingan dengan pratinjau Edge CV Camera Feed + overlay kalibrasi fisik `ROI Δd`. Tab lain mengganti baris 3 tanpa menyembunyikan pemantauan real-time di atas.
+   - **Tablet (`768px - 1279px`) & Mobile (`< 768px`):** Tablet reflow 3 kolom telemetri dan peta penuh; Mobile memakai **Bottom Navigation Bar** 4 tab (`Peta`, `Telemetri`, `Aktuator`, `Log & Uji`) dengan `pb-24` aman.
 
-2. **Tablet Uji Lapangan (`768px - 1279px`, diverifikasi di `768x1024`):**
-   - Peta GIS penuh di atas (`44dvh`, min `340px`), diikuti grid 2 kolom untuk Risiko ML & Aktuator, grid 3 kolom untuk 6 Parameter, lalu Dek Analitik di bawah.
+2. **Mode Publik Map-First (`accessMode === "PUBLIC"`):**
+   - Dirancang khusus pengendara dan warga: **tanpa grafik, tanpa angka sensor mentah, tanpa tombol kontrol teknis**.
+   - Kanvas peta GIS mendominasi layar penuh dengan **1 floating panel ramping** kiri (desktop) atau kartu bawah ringkas (mobile) berisi pencarian koridor, tombol `Lokasi Saya` (Geolocation + jarak Haversine ke blackspot terdekat), status risiko bahasa warga (`Aman`, `Waspada`, `Rawan`, `Bahaya`), imbauan berkendara, dan daftar koridor klik-fokus.
 
-3. **Mobile Petugas Lapangan (`< 768px`, diverifikasi di `390x844`):**
-   - Reflow ke 4 tampilan terfokus melalui **Bottom Navigation Bar** tetap (`Peta`, `Telemetri`, `Aktuator`, `Log & Uji`) dengan padding bawah aman (`pb-24`) sehingga tidak ada tombol yang tertutup.
-   - Seluruh tombol, tab, chip filter, dan kontrol simulator memiliki target sentuh minimum `44x44px` dengan jarak antar kontrol `>= 8px`.
+3. **GIS Cartographic Upgrade (Peta Nyata Surabaya):**
+   - **Geometri Jalan Asli & Bangunan 3D:** Polilin koridor multi-titik mengikuti jalan asli Surabaya di atas OpenFreeMap vector tiles + layer `fill-extrusion` bangunan 3D (`toggle 2D / 3D` dengan pitch `45°`).
+   - **Cartographic HUD & Layer Switcher:** Kontrol Zoom `+/-`, Kompas/Reset North, `2D/3D`, `Expand Map`, `ScaleControl` metrik dinamis, koordinat kursor live (`Lat, Lng • Zoom`) dalam `IBM Plex Mono`, serta popover Layer Switcher (`Koridor Risiko`, `Zona Buffer Risiko 150m-300m`, `Kerucut Pandang Kamera ROI Δd`, `Bangunan 3D`).
+   - **Anti-Overlap Label:** Label titik blackspot memakai engine collision `symbol` MapLibre (`text-allow-overlap: false`, `text-variable-anchor`) agar tidak bertumpuk.
 
 ---
 
-## 5. Komponen, Radius, Elevasi & Ikonografi (R-04, R-10, R-11, R-12, R-13)
+## 5. Komponen, Radius, Elevasi, Ikonografi & Alasan Keputusan (R-04, R-10, R-11, R-12, R-13, R-31)
 
-- **Border Radius:** Tegas dan fungsional — `6px` untuk kartu/panel, `4px` untuk tombol/input/badge, `9999px` hanya untuk titik indikator status nyata dan marker peta.
-- **Elevasi & Glass:** Tidak menggunakan glassmorphism massal. Hanya overlay kontrol mengambang di atas kanvas peta (maksimal 2 elemen: legenda & pemilih cepat segmen) yang memakai latar semi-transparan dengan batas solid agar peta tetap terbaca.
-- **Glow:** Dibatasi maksimal 1 elemen aktif (teks LED Warning Board dan halo darurat marker `Critical`).
-- **Ikonografi:** Menggunakan set SVG taktis khusus (`src/components/icons/TacticalIcons.tsx`) dengan ketebalan garis konsisten `1.85px` dan sudut tegas agar selaras dengan instrumen transportasi jalan raya (ATMS), tanpa emoji dekoratif di seluruh UI.
-- **Aksesibilitas & Copywriting:** Zero karakter em dash pada teks UI, seluruh kontrol interaktif menggunakan `<button>` / `<a href>` dengan `cursor: pointer`, fokus keyboard jelas (`outline: 2px solid var(--accent-signal)`), dan modal/dialog dapat ditutup dengan tombol `Escape`.
+- **Alasan Warna (R-01, R-29):** Netral aspal gelap / kertas lapangan terang memaksimalkan kontras 4 warna risiko Tabel 3.2 tanpa rona ungu AI.
+- **Alasan Tipografi (R-06):** `IBM Plex Sans` untuk label rambu yang tajam dan `IBM Plex Mono` (`tabular-nums`) untuk kestabilan kolom angka 1 Hz & koordinat GPS.
+- **Border Radius (R-11):** `6px` panel, `4px` kontrol/badge/input, `9999px` hanya untuk titik status nyata dan marker peta.
+- **Elevasi & Glass (R-10, R-12):** Efek `backdrop-filter` dibatasi maksimal 2 overlay HUD di atas kanvas peta (panel info & bilah kontrol HUD) dengan border solid `--border-strong`, bukan bayangan tebal mengambang di semua kartu.
+- **Glow (R-13):** Dibatasi hanya pada teks LED dot-matrix dan halo darurat marker `Critical`.
+- **Ikonografi (R-04):** Set SVG taktis kustom `1.85px` (`src/components/icons/TacticalIcons.tsx`) selaras instrumen ATMS tanpa emoji dekoratif.
+- **Aksesibilitas & Copywriting (R-02, R-32, R-39):** Zero karakter em dash pada teks UI, seluruh kontrol interaktif menggunakan elemen native (`>= 44px`) dengan `cursor: pointer`, fokus keyboard jelas, dan modal/popover ditutup dengan `Escape`.

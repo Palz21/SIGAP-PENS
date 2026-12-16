@@ -260,3 +260,94 @@ export function OperatorKeyIcon(props: IconProps) {
     </BaseSvg>
   );
 }
+
+export function CompassNorthIcon(props: IconProps) {
+  return (
+    <BaseSvg {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <polygon points="12,5 14.8,12 12,11 9.2,12" fill="currentColor" stroke="none" />
+      <polygon points="12,19 14.5,12.5 12,13.5 9.5,12.5" />
+    </BaseSvg>
+  );
+}
+
+export function LayersStackIcon(props: IconProps) {
+  return (
+    <BaseSvg {...props}>
+      <polygon points="12,3 21,8 12,13 3,8" />
+      <polyline points="3,12.5 12,17.5 21,12.5" />
+      <polyline points="3,16.5 12,21.5 21,16.5" />
+    </BaseSvg>
+  );
+}
+
+export function Cube3dIcon(props: IconProps) {
+  return (
+    <BaseSvg {...props}>
+      <polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5" />
+      <polyline points="4,7.5 12,12 20,7.5" />
+      <line x1="12" y1="12" x2="12" y2="21" />
+    </BaseSvg>
+  );
+}
+
+export function ExpandFrameIcon(props: IconProps) {
+  return (
+    <BaseSvg {...props}>
+      <polyline points="15,4 20,4 20,9" />
+      <polyline points="9,20 4,20 4,15" />
+      <line x1="20" y1="4" x2="14" y2="10" />
+      <line x1="4" y1="20" x2="10" y2="14" />
+    </BaseSvg>
+  );
+}
+
+export function ShrinkFrameIcon(props: IconProps) {
+  return (
+    <BaseSvg {...props}>
+      <polyline points="4,14 10,14 10,20" />
+      <polyline points="20,10 14,10 14,4" />
+      <line x1="14" y1="10" x2="20" y2="4" />
+      <line x1="4" y1="20" x2="10" y2="14" />
+    </BaseSvg>
+  );
+}
+
+export function LocateCrosshairIcon(props: IconProps) {
+  return (
+    <BaseSvg {...props}>
+      <circle cx="12" cy="12" r="6" />
+      <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      <line x1="12" y1="2" x2="12" y2="5.5" />
+      <line x1="12" y1="18.5" x2="12" y2="22" />
+      <line x1="2" y1="12" x2="5.5" y2="12" />
+      <line x1="18.5" y1="12" x2="22" y2="12" />
+    </BaseSvg>
+  );
+}
+
+export function SearchLensIcon(props: IconProps) {
+  return (
+    <BaseSvg {...props}>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <line x1="15.5" y1="15.5" x2="21" y2="21" />
+    </BaseSvg>
+  );
+}
+
+export function PlusZoomIcon(props: IconProps) {
+  return (
+    <BaseSvg {...props}>
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </BaseSvg>
+  );
+}
+
+export function MinusZoomIcon(props: IconProps) {
+  return (
+    <BaseSvg {...props}>
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </BaseSvg>
+  );
+}

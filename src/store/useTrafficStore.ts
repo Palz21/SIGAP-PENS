@@ -182,7 +182,7 @@ function parseValidStoredNodes(raw: string | null): BlackspotNode[] {
       seenIds.add(idKey);
 
       const defaultMatch = DEFAULT_BLACKSPOTS.find((d) => d.node_id.toUpperCase() === idKey);
-      const validCoords =
+      const rawValidCoords =
         Array.isArray(n.segment_coordinates) &&
         n.segment_coordinates.length >= 2 &&
         n.segment_coordinates.every(
@@ -204,6 +204,17 @@ function parseValidStoredNodes(raw: string | null): BlackspotNode[] {
               [lng, lat],
               [Math.min(180, lng + 0.0022), lat],
             ] as [number, number][]);
+
+      // Upgrade legacy 3-point cached default corridors to real multi-vertex road geometry
+      const shouldUpgradeDefaultCoords =
+        Boolean(defaultMatch) &&
+        Math.abs(lat - defaultMatch!.latitude) < 0.0002 &&
+        Math.abs(lng - defaultMatch!.longitude) < 0.0002 &&
+        rawValidCoords.length <= 3;
+
+      const validCoords = shouldUpgradeDefaultCoords
+        ? defaultMatch!.segment_coordinates
+        : rawValidCoords;
 
       const speedLimit =
         typeof n.speed_limit_kmh === "number" &&

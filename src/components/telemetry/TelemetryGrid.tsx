@@ -112,6 +112,32 @@ function computeTrendLabel(current: number, baseline: number | undefined, key: F
   return diff > 0 ? `+${formatted}` : `${formatted}`;
 }
 
+const SPARKLINE_COLOR: Record<FeatureKey, string> = {
+  T: "#EF4444",
+  RH: "#22C55E",
+  L: "#EAB308",
+  R: "#38BDF8",
+  D: "#A855F7",
+  St: "#F97316",
+};
+
+function buildMiniSparkline(values: number[], width = 120, height = 22): string {
+  if (values.length < 2) return "";
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = Math.max(0.01, max - min);
+  const pad = 2;
+  const innerW = width - pad * 2;
+  const innerH = height - pad * 2;
+  return values
+    .map((v, i) => {
+      const x = pad + (i / (values.length - 1)) * innerW;
+      const y = pad + innerH - ((v - min) / span) * innerH;
+      return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+}
+
 export function TelemetryGrid() {
   const nodes = useTrafficStore((s) => s.nodes);
   const selectedNodeId = useTrafficStore((s) => s.selectedNodeId);
@@ -192,7 +218,7 @@ export function TelemetryGrid() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
         {PARAMETER_SPECS.map((spec) => {
           const isImputed = imputedSet.has(spec.key);
           const trend = computeTrendLabel(
@@ -200,12 +226,19 @@ export function TelemetryGrid() {
             baselineFrame ? spec.numericValue(baselineFrame) : undefined,
             spec.key
           );
+          const recentSeries = (history ?? []).slice(-24).map((h) => spec.numericValue(h));
+          const sparkPath = buildMiniSparkline(recentSeries);
           const speedCompliance =
             spec.key === "St"
               ? evaluateSpeedCompliance(frame.features.St, speedLimitKmh)
               : null;
           const isOverSpeed = Boolean(speedCompliance?.isOverLimit);
           const overSpeedSevere = speedCompliance?.severity === "SEVERE";
+          const speedRatioPct =
+            spec.key === "St"
+              ? Math.max(4, Math.min(100, (frame.features.St / Math.max(1, speedLimitKmh * 1.4)) * 100))
+              : 0;
+          const limitMarkerPct = Math.round((1 / 1.4) * 100);
 
           const cardBorderColor = isImputed
             ? "var(--imputed-border)"
@@ -275,6 +308,51 @@ export function TelemetryGrid() {
                   {trend}
                 </span>
               </div>
+
+              {/* Real 24-sample mini sparkline (or speed-limit ratio bar on St) */}
+              {spec.key === "St" ? (
+                <div className="flex flex-col gap-1" aria-hidden="true">
+                  <div
+                    className="relative h-2 w-full rounded-[2px] overflow-hidden"
+                    style={{ backgroundColor: "var(--bg-surface)" }}
+                  >
+                    <div
+                      className="h-full transition-[width] duration-200"
+                      style={{
+                        width: `${speedRatioPct}%`,
+                        backgroundColor: isOverSpeed
+                          ? overSpeedSevere
+                            ? "var(--risk-critical)"
+                            : "var(--risk-high)"
+                          : "var(--risk-low)",
+                      }}
+                    />
+                    <div
+                      className="absolute top-0 bottom-0 w-[1.5px]"
+                      style={{
+                        left: `${limitMarkerPct}%`,
+                        backgroundColor: "var(--text-primary)",
+                        opacity: 0.7,
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : sparkPath ? (
+                <svg
+                  viewBox="0 0 120 22"
+                  className="w-full h-[22px] block overflow-visible"
+                  aria-hidden="true"
+                >
+                  <path
+                    d={sparkPath}
+                    fill="none"
+                    stroke={isImputed ? "var(--imputed-ink)" : SPARKLINE_COLOR[spec.key]}
+                    strokeWidth="1.6"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              ) : null}
 
               {spec.key === "D" ? (
                 <div

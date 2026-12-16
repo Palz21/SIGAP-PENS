@@ -216,7 +216,7 @@ export function TelemetryAnalyticsDeck() {
   const imgFailed = Boolean(cameraUrl && failedCameraKey === activeCameraKey);
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-[1.45fr_1fr] gap-3">
+    <div className="grid grid-cols-1 xl:grid-cols-[1.35fr_1fr] gap-3">
       {/* Left: Dual-Axis Rolling Window Time-Series Chart */}
       <section
         aria-label="Grafik Time-Series Fusi Cuaca dan Lalu Lintas"
@@ -459,136 +459,16 @@ export function TelemetryAnalyticsDeck() {
             </svg>
           )}
         </div>
-      </section>
 
-      {/* Right: Edge CV Camera Preview & YOLO Class Breakdown */}
-      <section
-        aria-label="Edge Computer Vision YOLO dan DeepSORT"
-        className="rounded-[6px] border p-3.5 flex flex-col gap-3 min-w-0"
-        style={{
-          backgroundColor: "var(--bg-surface)",
-          borderColor: "var(--border-subtle)",
-        }}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <CameraLensIcon size={17} style={{ color: "var(--accent-signal-ink)" }} />
-            <h3 className="text-sm font-semibold">Edge CV Camera & YOLO</h3>
-          </div>
-          <span className="font-mono-num text-xs font-semibold px-2 py-0.5 rounded-[3px] border" style={{
-            backgroundColor: "var(--bg-elevated)",
-            borderColor: "var(--border-subtle)",
-            color:
-              (latest?.node_health.edge_cv_fps ?? 0) > 0
-                ? "var(--risk-low-ink)"
-                : "var(--risk-critical-ink)",
-          }}>
-            {(latest?.node_health.edge_cv_fps ?? 0).toFixed(1)} FPS
-          </span>
-        </div>
-
-        {/* Camera Feed Box with intrinsic aspect-video dimensions (R-40) */}
+        {/* YOLO Vehicle Breakdown integrated below correlation chart */}
         <div
-          className="relative w-full aspect-video rounded-[4px] border overflow-hidden flex flex-col justify-between p-3"
-          style={{
-            backgroundColor: "#0A0E14",
-            borderColor: "var(--border-strong)",
-          }}
+          className="flex flex-col gap-2 pt-2.5 border-t"
+          style={{ borderColor: "var(--border-subtle)" }}
         >
-          {cameraUrl && !imgFailed ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={activeCameraKey}
-              src={cameraUrl}
-              alt={`Stream kamera Edge CV pada ${node?.location_name ?? selectedNodeId}`}
-              width={640}
-              height={360}
-              data-testid="edge-cv-camera-img"
-              onError={() => setFailedCameraKey(activeCameraKey)}
-              className="absolute inset-0 w-full h-full object-cover"
-            />
-          ) : (
-            <div className="flex flex-col justify-between h-full text-slate-200" data-testid="edge-cv-camera-fallback">
-              <div className="flex items-center justify-between text-[11px] font-mono-num">
-                <span className="px-2 py-0.5 rounded-[3px] bg-slate-900/90 border border-slate-700 text-slate-300">
-                  {node?.edge_cv_device_id ?? "edge-cv"} | {selectedNodeId}
-                </span>
-                <span className="text-slate-400">
-                  {cameraUrl
-                    ? "Stream MJPEG tidak terjangkau"
-                    : mode === "SIMULATOR"
-                      ? "Pratinjau Mode Simulasi"
-                      : "URL Kamera belum diisi"}
-                </span>
-              </div>
-
-              <div className="my-auto text-center px-2 flex flex-col items-center gap-1.5">
-                <p className="text-xs font-semibold text-slate-100 m-0">
-                  {(latest?.node_health.edge_cv_fps ?? 0) <= 0
-                    ? "Aliran Video Edge CV Terjeda (0 FPS)"
-                    : "Pipeline YOLO + DeepSORT Aktif"}
-                </p>
-                <p className="text-[11px] text-slate-300 font-mono-num m-0">
-                  Garis Kalibrasi ROI: Δd = {roiDistanceM} meter | Batas: {speedLimitKmh} km/jam
-                </p>
-                <p className="text-[11px] text-slate-400 m-0">
-                  {accessMode === "OPERATOR"
-                    ? "Atur URL MJPEG, batas kecepatan, atau jarak ROI Δd pada tab Kesehatan Node & Koordinat."
-                    : "Mode Publik Read-Only: konfigurasi kamera dan ROI Δd dikelola oleh Operator."}
-                </p>
-                {cameraUrl && imgFailed ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFailedCameraKey(null);
-                      setCameraRetryNonce((n) => n + 1);
-                    }}
-                    className="mt-1 px-3 py-1.5 min-h-[44px] rounded-[4px] border border-slate-600 bg-slate-900 text-[11px] font-semibold text-slate-100"
-                  >
-                    Muat Ulang Stream
-                  </button>
-                ) : null}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-num border-t border-slate-800 pt-2 text-slate-300">
-                <span>
-                  Deteksi D: {latest?.features.D ?? 0} kend / {roiDistanceM}m
-                </span>
-                <span>
-                  DeepSORT St: {(latest?.features.St ?? 0).toFixed(1)} / {speedLimitKmh} km/jam
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Camera ROI Physical Calibration Reference Strip */}
-        <div
-          data-testid="edge-cv-roi-calibration"
-          className="rounded-[4px] border px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-num"
-          style={{
-            backgroundColor: "var(--bg-elevated)",
-            borderColor: "var(--border-subtle)",
-            color: "var(--text-secondary)",
-          }}
-        >
-          <span>
-            ROI Segmen (Δd): <strong style={{ color: "var(--text-primary)" }}>{roiDistanceM} m</strong>
-          </span>
-          <span>
-            St = (Δd {roiDistanceM}m / Δt) × 3.6
-          </span>
-          <span>
-            Batas: <strong style={{ color: "var(--text-primary)" }}>{speedLimitKmh} km/jam</strong>
-          </span>
-        </div>
-
-        {/* YOLO Vehicle Breakdown */}
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-semibold">Komposisi Kelas Kendaraan (YOLO)</span>
             <span className="font-mono-num text-[11px]" style={{ color: "var(--text-muted)" }}>
-              Total: {latest?.features.D ?? 0} unit
+              Total: {latest?.features.D ?? 0} kend | Motor {motorPct}% | Mobil {mobilPct}% | Truk/Bus {trukPct}%
             </span>
           </div>
 
@@ -656,6 +536,152 @@ export function TelemetryAnalyticsDeck() {
               </p>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Right: Edge CV Camera Preview & YOLO Class Breakdown */}
+      <section
+        aria-label="Edge Computer Vision YOLO dan DeepSORT"
+        className="rounded-[6px] border p-3.5 flex flex-col gap-3 min-w-0"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-subtle)",
+        }}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <CameraLensIcon size={17} style={{ color: "var(--accent-signal-ink)" }} />
+            <h3 className="text-sm font-semibold">Edge CV Camera & YOLO</h3>
+          </div>
+          <span className="font-mono-num text-xs font-semibold px-2 py-0.5 rounded-[3px] border" style={{
+            backgroundColor: "var(--bg-elevated)",
+            borderColor: "var(--border-subtle)",
+            color:
+              (latest?.node_health.edge_cv_fps ?? 0) > 0
+                ? "var(--risk-low-ink)"
+                : "var(--risk-critical-ink)",
+          }}>
+            {(latest?.node_health.edge_cv_fps ?? 0).toFixed(1)} FPS
+          </span>
+        </div>
+
+        {/* Camera Feed Box with intrinsic aspect-video dimensions (R-40) */}
+        <div
+          className="relative w-full aspect-video rounded-[4px] border overflow-hidden flex flex-col justify-between p-3"
+          style={{
+            backgroundColor: "#0A0E14",
+            borderColor: "var(--border-strong)",
+          }}
+        >
+          {cameraUrl && !imgFailed ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={activeCameraKey}
+              src={cameraUrl}
+              alt={`Stream kamera Edge CV pada ${node?.location_name ?? selectedNodeId}`}
+              width={640}
+              height={360}
+              data-testid="edge-cv-camera-img"
+              onError={() => setFailedCameraKey(activeCameraKey)}
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          ) : (
+            <div className="relative flex flex-col justify-between h-full text-slate-200" data-testid="edge-cv-camera-fallback">
+              {/* Proportional Perspective ROI Calibration Reticle (honest calibration geometry, no fake stock photo) */}
+              <svg
+                viewBox="0 0 640 360"
+                className="absolute inset-0 w-full h-full pointer-events-none opacity-45"
+                aria-hidden="true"
+              >
+                <polygon
+                  points="210,130 430,130 555,310 85,310"
+                  fill="rgba(56, 189, 248, 0.10)"
+                  stroke="#38BDF8"
+                  strokeWidth="2"
+                  strokeDasharray="8 6"
+                />
+                <line x1="210" y1="130" x2="430" y2="130" stroke="#F97316" strokeWidth="2.5" />
+                <line x1="85" y1="310" x2="555" y2="310" stroke="#22C55E" strokeWidth="2.5" />
+                <text x="216" y="122" fill="#FDBA74" fontSize="13" fontFamily="monospace">
+                  GARIS A (MASUK ROI)
+                </text>
+                <text x="92" y="302" fill="#86EFAC" fontSize="13" fontFamily="monospace">
+                  GARIS B (KELUAR ROI - Δd = {roiDistanceM}m)
+                </text>
+              </svg>
+
+              <div className="relative z-10 flex items-center justify-between text-[11px] font-mono-num">
+                <span className="px-2 py-0.5 rounded-[3px] bg-slate-900/90 border border-slate-700 text-slate-300">
+                  {node?.edge_cv_device_id ?? "edge-cv"} | {selectedNodeId}
+                </span>
+                <span className="text-slate-400">
+                  {cameraUrl
+                    ? "Stream MJPEG tidak terjangkau"
+                    : mode === "SIMULATOR"
+                      ? "Pratinjau Mode Simulasi"
+                      : "URL Kamera belum diisi"}
+                </span>
+              </div>
+
+              <div className="relative z-10 my-auto text-center px-2 flex flex-col items-center gap-1.5">
+                <p className="text-xs font-semibold text-slate-100 m-0">
+                  {(latest?.node_health.edge_cv_fps ?? 0) <= 0
+                    ? "Aliran Video Edge CV Terjeda (0 FPS)"
+                    : "Pipeline YOLO + DeepSORT Aktif"}
+                </p>
+                <p className="text-[11px] text-slate-300 font-mono-num m-0">
+                  Garis Kalibrasi ROI: Δd = {roiDistanceM} meter | Batas: {speedLimitKmh} km/jam
+                </p>
+                <p className="text-[11px] text-slate-400 m-0">
+                  {accessMode === "OPERATOR"
+                    ? "Atur URL MJPEG, batas kecepatan, atau jarak ROI Δd pada tab Kesehatan Node & Koordinat."
+                    : "Mode Publik Read-Only: konfigurasi kamera dan ROI Δd dikelola oleh Operator."}
+                </p>
+                {cameraUrl && imgFailed ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFailedCameraKey(null);
+                      setCameraRetryNonce((n) => n + 1);
+                    }}
+                    className="mt-1 px-3 py-1.5 min-h-[44px] rounded-[4px] border border-slate-600 bg-slate-900 text-[11px] font-semibold text-slate-100"
+                  >
+                    Muat Ulang Stream
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-num border-t border-slate-800 pt-2 text-slate-300">
+                <span>
+                  Deteksi D: {latest?.features.D ?? 0} kend / {roiDistanceM}m
+                </span>
+                <span>
+                  DeepSORT St: {(latest?.features.St ?? 0).toFixed(1)} / {speedLimitKmh} km/jam
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Camera ROI Physical Calibration Reference Strip */}
+        <div
+          data-testid="edge-cv-roi-calibration"
+          className="rounded-[4px] border px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-num"
+          style={{
+            backgroundColor: "var(--bg-elevated)",
+            borderColor: "var(--border-subtle)",
+            color: "var(--text-secondary)",
+          }}
+        >
+          <span>
+            ROI Segmen (Δd): <strong style={{ color: "var(--text-primary)" }}>{roiDistanceM} m</strong>
+          </span>
+          <span>
+            St = (Δd {roiDistanceM}m / Δt) × 3.6
+          </span>
+          <span>
+            Batas: <strong style={{ color: "var(--text-primary)" }}>{speedLimitKmh} km/jam</strong>
+          </span>
         </div>
       </section>
     </div>

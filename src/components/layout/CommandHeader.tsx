@@ -303,10 +303,12 @@ export function CommandHeader() {
             </div>
             <div className="min-w-0">
               <h1 className="text-sm sm:text-base font-bold leading-tight truncate m-0">
-                SIGAP-PENS Command Center
+                {isOperator ? "SIGAP-PENS Command Center" : "SIGAP-PENS: Info Risiko Jalan"}
               </h1>
               <p className="text-[11px] truncate m-0" style={{ color: "var(--text-secondary)" }}>
-                Prediksi Risiko Kecelakaan Real-Time (IoT, Edge CV & ML)
+                {isOperator
+                  ? "Prediksi Risiko Kecelakaan Real-Time (IoT, Edge CV & ML)"
+                  : "Peta Pemantauan Koridor Rawan Kecelakaan Surabaya"}
               </p>
             </div>
           </div>
@@ -337,8 +339,8 @@ export function CommandHeader() {
                 }}
               >
                 <CheckShieldIcon size={14} />
-                <span className="sm:hidden">Operator</span>
-                <span className="hidden sm:inline">Mode Operator</span>
+                <span className="sm:hidden">{isOperator ? "Operator" : "Login"}</span>
+                <span className="hidden sm:inline">{isOperator ? "Mode Operator" : "Login Operator"}</span>
               </button>
               <button
                 type="button"
@@ -354,91 +356,106 @@ export function CommandHeader() {
               >
                 <LockKeyholeIcon size={14} />
                 <span className="sm:hidden">Publik</span>
-                <span className="hidden sm:inline lg:hidden">Mode Publik</span>
-                <span className="hidden lg:inline">Mode Publik (Read-Only)</span>
+                <span className="hidden sm:inline">Mode Publik</span>
               </button>
             </div>
 
-            {/* Transport Status Indicator (Real State Only) */}
-            <div
-              className="hidden lg:flex items-center gap-2 px-2.5 min-h-[44px] rounded-[4px] border text-xs"
-              style={{
-                backgroundColor: "var(--bg-elevated)",
-                borderColor: "var(--border-subtle)",
-              }}
-              data-testid="transport-status-pill"
-            >
-              <span
-                className="w-2.5 h-2.5 rounded-full shrink-0"
-                style={{ backgroundColor: statusColor }}
-                aria-hidden="true"
-              />
-              <span className="font-mono-num font-semibold">{transportState}</span>
-              <span className="font-mono-num text-[11px]" style={{ color: "var(--text-muted)" }}>
-                {selectedFrame ? `${selectedFrame.fusion_meta.e2e_latency_ms}ms` : "0ms"}
-              </span>
-            </div>
+            {isOperator ? (
+              <>
+                {/* Transport Status Indicator (Real State Only, Operator View) */}
+                <div
+                  className="hidden lg:flex items-center gap-2 px-2.5 min-h-[44px] rounded-[4px] border text-xs"
+                  style={{
+                    backgroundColor: "var(--bg-elevated)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  data-testid="transport-status-pill"
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: statusColor }}
+                    aria-hidden="true"
+                  />
+                  <span className="font-mono-num font-semibold">{transportState}</span>
+                  <span className="font-mono-num text-[11px]" style={{ color: "var(--text-muted)" }}>
+                    {selectedFrame ? `${selectedFrame.fusion_meta.e2e_latency_ms}ms` : "0ms"}
+                  </span>
+                </div>
 
-            {/* Dual-Mode Switch: SIMULATOR vs LIVE (locked in Public Read-Only mode) */}
-            <div
-              className="inline-flex rounded-[4px] border p-0.5 gap-0.5"
-              role="group"
-              aria-label="Mode sumber data"
-              style={{
-                backgroundColor: "var(--bg-elevated)",
-                borderColor: "var(--border-strong)",
-              }}
-            >
-              <button
-                type="button"
-                disabled={!isOperator}
-                aria-pressed={mode === "SIMULATOR"}
-                data-testid="mode-btn-simulator"
-                title={!isOperator ? "Terkunci pada Mode Publik (Read-Only)" : undefined}
-                onClick={() => setMode("SIMULATOR")}
-                className="min-h-[44px] px-2.5 sm:px-3 rounded-[3px] border text-xs font-semibold transition-colors"
+                {/* Dual-Mode Switch: SIMULATOR vs LIVE (Operator View Only) */}
+                <div
+                  className="inline-flex rounded-[4px] border p-0.5 gap-0.5"
+                  role="group"
+                  aria-label="Mode sumber data"
+                  style={{
+                    backgroundColor: "var(--bg-elevated)",
+                    borderColor: "var(--border-strong)",
+                  }}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={mode === "SIMULATOR"}
+                    data-testid="mode-btn-simulator"
+                    onClick={() => setMode("SIMULATOR")}
+                    className="min-h-[44px] px-2.5 sm:px-3 rounded-[3px] border text-xs font-semibold transition-colors"
+                    style={{
+                      backgroundColor: mode === "SIMULATOR" ? "var(--accent-signal-bg)" : "transparent",
+                      borderColor: mode === "SIMULATOR" ? "var(--accent-signal)" : "transparent",
+                      color: mode === "SIMULATOR" ? "var(--accent-signal-ink)" : "var(--text-secondary)",
+                    }}
+                  >
+                    SIMULASI
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={mode === "LIVE"}
+                    data-testid="mode-btn-live"
+                    onClick={() => setMode("LIVE")}
+                    className="min-h-[44px] px-2.5 sm:px-3 rounded-[3px] border text-xs font-semibold transition-colors"
+                    style={{
+                      backgroundColor: mode === "LIVE" ? "var(--risk-low-bg)" : "transparent",
+                      borderColor: mode === "LIVE" ? "var(--risk-low-border)" : "transparent",
+                      color: mode === "LIVE" ? "var(--risk-low-ink)" : "var(--text-secondary)",
+                    }}
+                  >
+                    LIVE WS
+                  </button>
+                </div>
+
+                {/* Stream Pause / Resume Control (R-39 motion/live pause control) */}
+                <button
+                  type="button"
+                  onClick={() => setStreamPaused(!streamPaused)}
+                  aria-label={streamPaused ? "Lanjutkan aliran telemetri 1 Hz" : "Jeda aliran telemetri 1 Hz"}
+                  data-testid="stream-pause-btn"
+                  className="min-h-[44px] min-w-[44px] px-2.5 rounded-[4px] border text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                  style={{
+                    backgroundColor: streamPaused ? "var(--risk-moderate-bg)" : "var(--bg-elevated)",
+                    borderColor: streamPaused ? "var(--risk-moderate-border)" : "var(--border-strong)",
+                    color: streamPaused ? "var(--risk-moderate-ink)" : "var(--text-primary)",
+                  }}
+                >
+                  {streamPaused ? <PlayStreamIcon size={15} /> : <PauseStreamIcon size={15} />}
+                  <span className="hidden sm:inline">{streamPaused ? "Lanjut" : "Jeda"}</span>
+                </button>
+              </>
+            ) : (
+              <div
+                className="hidden sm:flex items-center gap-2 px-2.5 min-h-[44px] rounded-[4px] border text-xs"
                 style={{
-                  backgroundColor: mode === "SIMULATOR" ? "var(--accent-signal-bg)" : "transparent",
-                  borderColor: mode === "SIMULATOR" ? "var(--accent-signal)" : "transparent",
-                  color: mode === "SIMULATOR" ? "var(--accent-signal-ink)" : "var(--text-secondary)",
+                  backgroundColor: "var(--bg-elevated)",
+                  borderColor: "var(--border-subtle)",
+                  color: "var(--text-secondary)",
                 }}
               >
-                SIMULASI
-              </button>
-              <button
-                type="button"
-                disabled={!isOperator}
-                aria-pressed={mode === "LIVE"}
-                data-testid="mode-btn-live"
-                title={!isOperator ? "Terkunci pada Mode Publik (Read-Only)" : undefined}
-                onClick={() => setMode("LIVE")}
-                className="min-h-[44px] px-2.5 sm:px-3 rounded-[3px] border text-xs font-semibold transition-colors"
-                style={{
-                  backgroundColor: mode === "LIVE" ? "var(--risk-low-bg)" : "transparent",
-                  borderColor: mode === "LIVE" ? "var(--risk-low-border)" : "transparent",
-                  color: mode === "LIVE" ? "var(--risk-low-ink)" : "var(--text-secondary)",
-                }}
-              >
-                LIVE WS
-              </button>
-            </div>
-
-            {/* Stream Pause / Resume Control (R-39 motion/live pause control) */}
-            <button
-              type="button"
-              onClick={() => setStreamPaused(!streamPaused)}
-              aria-label={streamPaused ? "Lanjutkan aliran telemetri 1 Hz" : "Jeda aliran telemetri 1 Hz"}
-              data-testid="stream-pause-btn"
-              className="min-h-[44px] min-w-[44px] px-2.5 rounded-[4px] border text-xs font-semibold inline-flex items-center justify-center gap-1.5"
-              style={{
-                backgroundColor: streamPaused ? "var(--risk-moderate-bg)" : "var(--bg-elevated)",
-                borderColor: streamPaused ? "var(--risk-moderate-border)" : "var(--border-strong)",
-                color: streamPaused ? "var(--risk-moderate-ink)" : "var(--text-primary)",
-              }}
-            >
-              {streamPaused ? <PlayStreamIcon size={15} /> : <PauseStreamIcon size={15} />}
-              <span className="hidden sm:inline">{streamPaused ? "Lanjut" : "Jeda"}</span>
-            </button>
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: "var(--risk-low)" }}
+                  aria-hidden="true"
+                />
+                <span className="font-medium">Pemantauan Aktif</span>
+              </div>
+            )}
 
             {/* 1-Click Dark Command / High-Contrast Daylight Toggle */}
             <button
@@ -466,44 +483,8 @@ export function CommandHeader() {
         </div>
       </header>
 
-      {/* Public Read-Only Mode Status Banner */}
-      {!isOperator ? (
-        <div
-          role="status"
-          data-testid="public-readonly-banner"
-          className="border-b px-3 sm:px-4 py-2 text-xs"
-          style={{
-            backgroundColor: "var(--risk-moderate-bg)",
-            borderColor: "var(--risk-moderate-border)",
-            color: "var(--risk-moderate-ink)",
-          }}
-        >
-          <div className="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <LockKeyholeIcon size={15} className="shrink-0" />
-              <span>
-                <strong>Mode Publik (Read-Only):</strong> Peta GIS, 6 parameter fusi, prediksi ML, grafik, status LED/Buzzer, dan log insiden terbuka untuk pemantauan umum. Kontrol aktuator, simulator, serta konfigurasi node dikunci khusus Operator.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleRequestOperatorUnlock}
-              data-testid="banner-unlock-operator-btn"
-              className="min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold shrink-0"
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-strong)",
-                color: "var(--text-primary)",
-              }}
-            >
-              Buka Kunci Operator (PIN)
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Visible Offline / Reconnecting Banner (iot-mqtt-telemetry + field-test-qa-benchmark) */}
-      {isDisconnected ? (
+      {/* Visible Offline / Reconnecting Banner (Operator View Only) */}
+      {isOperator && isDisconnected ? (
         <div
           role="alert"
           data-testid="ws-disconnect-banner"

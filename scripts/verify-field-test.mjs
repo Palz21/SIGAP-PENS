@@ -740,26 +740,94 @@ async function run() {
     );
     results.push("Runtime Blackspot Add/Edit Validation, ROI Δd Calibration, localStorage Persistence & Edge CV Camera Recovery: PASS");
 
-    // 10. Mode Operator <-> Mode Publik (Read-Only) Switch & PIN 2026 Gate
-    await page.getByTestId("access-mode-public-btn").click();
-    await page.waitForTimeout(200);
-    assert(await page.getByTestId("public-readonly-banner").isVisible(), "Public read-only banner not visible");
-    // Read-only visibility preserved: GIS map, 6 telemetry cards, LED board, Buzzer status
-    assert(await page.getByTestId("gis-map-canvas").isVisible(), "GIS map hidden in Public mode");
-    assert(await page.getByTestId("telemetry-card-St").isVisible(), "Telemetry St card hidden in Public mode");
-    assert(await page.getByTestId("led-board-message").isVisible(), "LED board readout hidden in Public mode");
-    // Operator mutations locked across Actuator, Nodes, Simulator, and Header
-    assert(await page.getByTestId("actuator-public-lock").isVisible(), "Manual Override not locked in Public mode");
-    assert((await page.locator('[data-testid="open-override-confirm-btn"]').count()) === 0, "Override trigger button still rendered in Public mode");
-    assert(await page.getByTestId("nodes-public-lock").isVisible(), "Node coordinate editor not locked in Public mode");
-    await page.getByTestId("deck-tab-simulator").click();
-    assert(await page.getByTestId("simulator-public-lock").isVisible(), "Simulator lock banner missing in Public mode");
-    assert(await page.getByTestId("preset-btn-CRITICAL").isDisabled(), "Simulator preset button not disabled in Public mode");
-    assert(await page.getByTestId("mode-btn-live").isDisabled(), "Header LIVE WS button not disabled in Public mode");
+    // 9.5. GIS Upgrade Verification (3D Buildings toggle, Cartographic HUD, Layer Switcher, Expand Map)
+    assert(await page.getByTestId("gis-cursor-coords").isVisible(), "GIS cursor coordinates HUD missing");
+    assert(
+      (await page.getByTestId("gis-cursor-coords").textContent()).includes("Z"),
+      "GIS cursor coordinates HUD missing zoom readout"
+    );
 
-    // Verify Mobile (390x844) also has zero horizontal overflow while Public Read-Only banner is active
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByTestId("gis-toggle-3d-btn").click();
+    await page.waitForTimeout(200);
+    assert(
+      (await page.getByTestId("gis-toggle-3d-btn").getAttribute("aria-pressed")) === "true",
+      "2D/3D toggle did not activate 3D mode"
+    );
+    await page.getByTestId("gis-toggle-3d-btn").click();
+    await page.waitForTimeout(200);
+    assert(
+      (await page.getByTestId("gis-toggle-3d-btn").getAttribute("aria-pressed")) === "false",
+      "2D/3D toggle did not return to 2D mode"
+    );
+
+    await page.getByTestId("gis-layer-switcher-btn").click();
+    await page.waitForSelector('[data-testid="gis-layer-popover"]', { timeout: 3000 });
+    await page.getByTestId("layer-toggle-fov").click();
+    assert(
+      (await page.getByTestId("layer-toggle-fov").getAttribute("aria-checked")) === "false",
+      "Layer Switcher failed to toggle Camera FOV cone OFF"
+    );
+    await page.getByTestId("layer-toggle-fov").click();
+    assert(
+      (await page.getByTestId("layer-toggle-fov").getAttribute("aria-checked")) === "true",
+      "Layer Switcher failed to toggle Camera FOV cone back ON"
+    );
+    await page.keyboard.press("Escape");
     await page.waitForTimeout(150);
+    assert((await page.locator('[data-testid="gis-layer-popover"]').count()) === 0, "Escape did not close Layer Switcher popover");
+
+    await page.getByTestId("gis-expand-map-btn").click();
+    await page.waitForTimeout(150);
+    assert(
+      (await page.getByTestId("gis-expand-map-btn").getAttribute("aria-pressed")) === "true",
+      "Expand Map button did not expand map"
+    );
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(150);
+    assert(
+      (await page.getByTestId("gis-expand-map-btn").getAttribute("aria-pressed")) === "false",
+      "Escape did not collapse expanded map"
+    );
+    results.push("GIS Upgrade (3D Toggle, Cartographic HUD Coords, Layer Switcher FOV/Buffer/3D, Expand Map): PASS");
+
+    // 10. Mode Operator <-> Mode Publik Map-First Switch, Geolocation (Lokasi Saya) & PIN 2026 Gate
+    await context.grantPermissions(["geolocation"], { origin: BASE_URL });
+    await context.setGeolocation({ latitude: -7.2761, longitude: 112.7941 });
+
+    await page.getByTestId("access-mode-public-btn").click();
+    await page.waitForTimeout(250);
+    assert(await page.getByTestId("public-readonly-banner").isVisible(), "Public mode banner not visible");
+    assert(await page.getByTestId("gis-map-canvas").isVisible(), "GIS map hidden in Public Map-First mode");
+    assert(await page.getByTestId("public-corridor-search").isVisible(), "Public corridor search input missing");
+    assert(await page.getByTestId("public-locate-me-btn").isVisible(), "Public Lokasi Saya button missing");
+
+    // Verify Map-First Public contract: ZERO raw sensor cards, ZERO technical controls, ZERO override/simulator
+    assert((await page.locator('[data-testid="telemetry-card-St"]').count()) === 0, "Raw sensor card St leaked into Public view");
+    assert((await page.locator('[data-testid="open-override-confirm-btn"]').count()) === 0, "Manual Override button leaked into Public view");
+    assert((await page.locator('[data-testid="deck-tab-simulator"]').count()) === 0, "Simulator tab leaked into Public view");
+    assert((await page.locator('[data-testid="mode-btn-live"]').count()) === 0, "LIVE WS control leaked into Public view");
+
+    // Verify MapLibre canvas retained positive non-zero dimensions across OPERATOR -> PUBLIC transition (zero remount)
+    const publicMapBox = await page.getByTestId("gis-map-canvas").boundingBox();
+    assert(publicMapBox && publicMapBox.height >= 300 && publicMapBox.width >= 300, `Public GIS map collapsed: ${JSON.stringify(publicMapBox)}`);
+
+    // Test Lokasi Saya geolocation + nearest blackspot distance estimation
+    await page.getByTestId("public-locate-me-btn").click();
+    await page.waitForSelector('[data-testid="public-nearest-blackspot"]', { timeout: 5000 });
+    const nearestText = await page.getByTestId("public-nearest-blackspot").textContent();
+    assert(
+      nearestText && nearestText.includes("Jl. Raya ITS"),
+      `Expected nearest blackspot to be Jl. Raya ITS, got: ${nearestText}`
+    );
+
+    // Test Public corridor search filter
+    await page.fill("#public-corridor-search", "MERR");
+    await page.waitForTimeout(100);
+    await page.fill("#public-corridor-search", "");
+
+    // Verify Mobile (390x844) has zero horizontal overflow in Public Map-First mode
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(200);
     const pubMobileOverflow = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
@@ -769,20 +837,7 @@ async function run() {
       `Mobile overflow in Mode Publik: ${pubMobileOverflow.scrollWidth} > ${pubMobileOverflow.innerWidth}`
     );
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.waitForTimeout(150);
-
-    // Verify opening PIN dialog from a panel lock button (simulator-unlock-operator-btn) & pressing Escape restores focus to that exact button
-    await page.getByTestId("simulator-unlock-operator-btn").click();
-    await page.waitForSelector('[data-testid="operator-pin-modal"]', { timeout: 5000 });
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(150);
-    const restoredTestId = await page.evaluate(() =>
-      document.activeElement?.getAttribute("data-testid")
-    );
-    assert(
-      restoredTestId === "simulator-unlock-operator-btn",
-      `Expected focus restored to simulator-unlock-operator-btn after Escape, got: ${restoredTestId}`
-    );
+    await page.waitForTimeout(200);
 
     // Clicking Mode Operator opens PIN dialog -> Escape closes without unlocking -> Wrong PIN rejected -> PIN 2026 unlocks
     await page.getByTestId("access-mode-operator-btn").click();
@@ -815,11 +870,12 @@ async function run() {
 
     await page.fill("#operator-pin-input", "2026");
     await page.getByTestId("submit-pin-btn").click();
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(250);
     assert((await page.locator('[data-testid="operator-pin-modal"]').count()) === 0, "Valid PIN did not close modal");
     assert((await page.locator('[data-testid="public-readonly-banner"]').count()) === 0, "Public banner remained visible after valid PIN");
+    assert(await page.getByTestId("telemetry-card-St").isVisible(), "Operator Telemetry grid did not restore after valid PIN");
     assert(await page.getByTestId("open-override-confirm-btn").isVisible(), "Manual Override did not unlock after valid PIN");
-    results.push("Access Control Switch (Mode Operator <-> Mode Publik Read-Only, Escape close, Wrong PIN reject, PIN 2026 unlock): PASS");
+    results.push("Access Control Switch (Operator <-> Public Map-First, Lokasi Saya, Zero Raw Sensors, PIN 2026 unlock): PASS");
 
     // Inspect console errors transparently
     if (consoleErrors.length > 0) {

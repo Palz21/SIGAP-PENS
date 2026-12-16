@@ -10,6 +10,13 @@ import {
   sanitizeIncomingLiveMessage,
 } from "@/lib/fusionEngine";
 import { buildBab4JsonBundle } from "@/lib/exportBab4";
+import {
+  buildCameraFovConePolygon,
+  buildCirclePolygon,
+  computeSegmentBearingDeg,
+  formatDistanceId,
+  haversineDistanceMeters,
+} from "@/lib/geoSpatial";
 import { pushRingBuffer } from "@/lib/ringBuffer";
 import { generateSimulatorTick } from "@/lib/simulatorEngine";
 import {
@@ -835,5 +842,79 @@ describe("LIVE Mode Store Resilience & Actuator Reset Dispatch", () => {
 
     expect(useTrafficStore.getState().unlockOperatorMode(` ${DEFAULT_OPERATOR_PIN} `)).toBe(true);
     expect(useTrafficStore.getState().accessMode).toBe("OPERATOR");
+  });
+
+  it("computes accurate Haversine distance, road bearing, Risk Buffer, and Camera FOV cone polygons", () => {
+    const pens = DEFAULT_BLACKSPOTS[0]!;
+    const merr = DEFAULT_BLACKSPOTS[1]!;
+
+    // Real distance between PENS (-7.2758, 112.7939) and MERR (-7.2815, 112.7812) is ~1.53 km
+    const dist = haversineDistanceMeters(pens.latitude, pens.longitude, merr.latitude, merr.longitude);
+    expect(dist).toBeGreaterThan(1400);
+    expect(dist).toBeLessThan(1700);
+    expect(formatDistanceId(420)).toBe("420 m");
+    expect(formatDistanceId(1530)).toBe("1.53 km");
+
+    // Bearing along MERR (north-to-south) should be roughly southbound (~170..190 deg)
+    const merrBearing = computeSegmentBearingDeg(merr.segment_coordinates, merr.longitude, merr.latitude);
+    expect(merrBearing).toBeGreaterThan(165);
+    expect(merrBearing).toBeLessThan(195);
+
+    // Risk buffer circle closes properly and has radius ~180m
+    const bufPoly = buildCirclePolygon(pens.latitude, pens.longitude, 180, 24);
+    const bufRing = bufPoly.coordinates[0]!;
+    expect(bufRing).toHaveLength(25);
+    expect(bufRing[0]).toEqual(bufRing[24]);
+    const edgeDist = haversineDistanceMeters(
+      pens.latitude,
+      pens.longitude,
+      bufRing[0]![1]!,
+      bufRing[0]![0]!
+    );
+    expect(edgeDist).toBeGreaterThan(175);
+    expect(edgeDist).toBeLessThan(185);
+
+    // Camera FOV cone scales proportionally with ROI Δd
+    const cone20 = buildCameraFovConePolygon(pens.latitude, pens.longitude, 20, 90, 50, 10);
+    const cone100 = buildCameraFovConePolygon(pens.latitude, pens.longitude, 100, 90, 50, 10);
+    const mid20 = cone20.coordinates[0]![6]!;
+    const mid100 = cone100.coordinates[0]![6]!;
+    const range20 = haversineDistanceMeters(pens.latitude, pens.longitude, mid20[1]!, mid20[0]!);
+    const range100 = haversineDistanceMeters(pens.latitude, pens.longitude, mid100[1]!, mid100[0]!);
+    expect(range20).toBeGreaterThan(18);
+    expect(range20).toBeLessThan(22);
+    expect(range100).toBeGreaterThan(96);
+    expect(range100).toBeLessThan(104);
+  });
+
+  it("upgrades legacy 3-point cached default corridors to multi-vertex real Surabaya road geometry", () => {
+    const legacy3Point = DEFAULT_BLACKSPOTS.map((n) => ({
+      ...n,
+      segment_coordinates: [
+        [n.longitude - 0.002, n.latitude],
+        [n.longitude, n.latitude],
+        [n.longitude + 0.002, n.latitude],
+      ] as [number, number][],
+    }));
+
+    const storageMap = new Map<string, string>([
+      [NODES_STORAGE_KEY, JSON.stringify(legacy3Point)],
+    ]);
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (k: string) => storageMap.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          storageMap.set(k, v);
+        },
+      },
+    });
+
+    try {
+      useTrafficStore.getState().hydrateStoredNodes();
+      const upgraded = useTrafficStore.getState().nodes.find((n) => n.node_id === "BS-PENS-01")!;
+      expect(upgraded.segment_coordinates.length).toBeGreaterThanOrEqual(6);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

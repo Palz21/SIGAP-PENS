@@ -12,6 +12,8 @@
   --bg-surface: #121923;
   --bg-elevated: #192330;
   --bg-overlay: rgba(15, 22, 31, 0.92);
+  --bg-hud: rgba(15, 22, 31, 0.88);
+  --hud-blur: blur(8px);
   --border-subtle: #253244;
   --border-strong: #3a4c63;
 
@@ -57,6 +59,8 @@
   --bg-surface: #ffffff;
   --bg-elevated: #f8fafc;
   --bg-overlay: rgba(255, 255, 255, 0.95);
+  --bg-hud: rgba(255, 255, 255, 0.92);
+  --hud-blur: blur(8px);
   --border-subtle: #cbd5e1;
   --border-strong: #94a3b8;
 
@@ -210,6 +214,24 @@ input:disabled,
 
 .maplibregl-ctrl-attrib a {
   color: var(--text-secondary) !important;
+}
+
+/* GIS Cartographic Scale Control & HUD surfaces (dose-capped blur on max 2 map overlays, R-10) */
+.maplibregl-ctrl-scale {
+  background: var(--bg-overlay) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-strong) !important;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace !important;
+  font-variant-numeric: tabular-nums !important;
+  font-size: 10px !important;
+  padding: 1px 6px !important;
+  border-radius: 3px !important;
+}
+
+.gis-hud-glass {
+  background-color: var(--bg-hud);
+  backdrop-filter: var(--hud-blur);
+  -webkit-backdrop-filter: var(--hud-blur);
 }
 
 /* Reduced motion compliance (R-39) */

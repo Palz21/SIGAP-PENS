@@ -20,9 +20,13 @@ export const DEFAULT_BLACKSPOTS: BlackspotNode[] = [
     esp32_device_id: "esp32-weather-01",
     edge_cv_device_id: "edge-cv-01",
     segment_coordinates: [
-      [112.7905, -7.2759],
+      [112.7906, -7.2776],
+      [112.7914, -7.2767],
+      [112.7924, -7.2761],
       [112.7939, -7.2758],
-      [112.7978, -7.2757],
+      [112.7955, -7.2757],
+      [112.7971, -7.2757],
+      [112.7985, -7.2756],
     ],
   },
   {
@@ -37,9 +41,13 @@ export const DEFAULT_BLACKSPOTS: BlackspotNode[] = [
     esp32_device_id: "esp32-weather-02",
     edge_cv_device_id: "edge-cv-02",
     segment_coordinates: [
-      [112.7812, -7.2775],
+      [112.7809, -7.2764],
+      [112.7810, -7.2782],
+      [112.7811, -7.2799],
       [112.7812, -7.2815],
-      [112.7813, -7.2856],
+      [112.7813, -7.2833],
+      [112.7814, -7.2852],
+      [112.7815, -7.2869],
     ],
   },
   {
@@ -54,9 +62,12 @@ export const DEFAULT_BLACKSPOTS: BlackspotNode[] = [
     esp32_device_id: "esp32-weather-03",
     edge_cv_device_id: "edge-cv-03",
     segment_coordinates: [
-      [112.7854, -7.2799],
+      [112.7836, -7.2801],
+      [112.7856, -7.2800],
+      [112.7877, -7.2799],
       [112.7896, -7.2798],
-      [112.7932, -7.2782],
+      [112.7906, -7.2793],
+      [112.7915, -7.2786],
     ],
   },
   {
@@ -71,9 +82,13 @@ export const DEFAULT_BLACKSPOTS: BlackspotNode[] = [
     esp32_device_id: "esp32-weather-04",
     edge_cv_device_id: "edge-cv-04",
     segment_coordinates: [
-      [112.7374, -7.2984],
+      [112.7381, -7.2972],
+      [112.7379, -7.2990],
+      [112.7377, -7.3006],
       [112.7376, -7.3021],
-      [112.7379, -7.3064],
+      [112.7374, -7.3039],
+      [112.7373, -7.3058],
+      [112.7371, -7.3075],
     ],
   },
 ];
@@ -84,6 +99,8 @@ export const SURABAYA_DEFAULT_ZOOM = 13.1;
 export interface RiskMeta {
   level: RiskLevel;
   labelId: string;
+  publicLabel: string;
+  publicAdvisory: string;
   shortCode: string;
   color: string;
   colorBright: string;
@@ -99,6 +116,8 @@ export const RISK_METADATA: Record<RiskLevel, RiskMeta> = {
   Low: {
     level: "Low",
     labelId: "Rendah",
+    publicLabel: "Aman",
+    publicAdvisory: "Kondisi jalan normal dan jarak pandang baik. Tetap patuhi batas kecepatan koridor.",
     shortCode: "LOW",
     color: "#16A34A",
     colorBright: "#22C55E",
@@ -113,6 +132,8 @@ export const RISK_METADATA: Record<RiskLevel, RiskMeta> = {
   Moderate: {
     level: "Moderate",
     labelId: "Sedang",
+    publicLabel: "Waspada",
+    publicAdvisory: "Arus mulai padat atau gerimis. Jaga jarak pengereman dan hindari menyalip mendadak.",
     shortCode: "MOD",
     color: "#CA8A04",
     colorBright: "#EAB308",
@@ -127,6 +148,8 @@ export const RISK_METADATA: Record<RiskLevel, RiskMeta> = {
   High: {
     level: "High",
     labelId: "Tinggi",
+    publicLabel: "Rawan",
+    publicAdvisory: "Risiko kecelakaan tinggi akibat aspal licin atau arus padat. Kurangi kecepatan dan nyalakan lampu utama.",
     shortCode: "HIGH",
     color: "#EA580C",
     colorBright: "#F97316",
@@ -142,6 +165,8 @@ export const RISK_METADATA: Record<RiskLevel, RiskMeta> = {
   Critical: {
     level: "Critical",
     labelId: "Kritis",
+    publicLabel: "Bahaya",
+    publicAdvisory: "Kondisi berbahaya di segmen rawan. Pelankan kendaraan di bawah 30 km/jam atau pilih rute alternatif.",
     shortCode: "CRIT",
     color: "#DC2626",
     colorBright: "#EF4444",
