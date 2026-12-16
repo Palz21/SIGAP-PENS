@@ -11,6 +11,7 @@ import {
   PlayStreamIcon,
   RadarSignalIcon,
 } from "@/components/icons/TacticalIcons";
+import { WeatherStatusPill } from "@/components/weather/WeatherStatusPill";
 import { DEFAULT_OPERATOR_PIN, useTrafficStore } from "@/store/useTrafficStore";
 
 function OperatorPinDialog({
@@ -456,6 +457,9 @@ export function CommandHeader() {
                 <span className="font-medium">Pemantauan Aktif</span>
               </div>
             )}
+
+            {/* Ambient Weather Pill (Open-Meteo + Local Sensor Popover) */}
+            <WeatherStatusPill />
 
             {/* 1-Click Dark Command / High-Contrast Daylight Toggle */}
             <button

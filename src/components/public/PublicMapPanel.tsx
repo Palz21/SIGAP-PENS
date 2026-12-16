@@ -6,8 +6,10 @@ import {
   SearchLensIcon,
 } from "@/components/icons/TacticalIcons";
 import { RiskIcon } from "@/components/ui/RiskBadge";
+import { AmbientWeatherPanel } from "@/components/weather/AmbientWeatherPanel";
 import { RISK_METADATA, RISK_ORDER } from "@/config/blackspots";
 import { formatDistanceId, haversineDistanceMeters } from "@/lib/geoSpatial";
+import { roundCoord3 } from "@/lib/weather/ambientWeatherClient";
 import { useTrafficStore } from "@/store/useTrafficStore";
 import type { BlackspotNode, FusedTelemetryFrame, RiskLevel } from "@/types/telemetry";
 
@@ -114,6 +116,10 @@ export function PublicMapPanel({
     node: BlackspotNode;
     distanceMeters: number;
   } | null>(null);
+  const [userWeatherCoords, setUserWeatherCoords] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
 
   const selectedNode = nodes.find((n) => n.node_id === selectedNodeId) ?? nodes[0];
   const selectedFrame = selectedNode ? latestByNode[selectedNode.node_id] : undefined;
@@ -143,6 +149,10 @@ export function PublicMapPanel({
         setLocating(false);
         const userLat = pos.coords.latitude;
         const userLng = pos.coords.longitude;
+        setUserWeatherCoords({
+          lat: roundCoord3(userLat),
+          lng: roundCoord3(userLng),
+        });
         onUserLocationFound({ lat: userLat, lng: userLng });
 
         if (nodes.length > 0) {
@@ -338,6 +348,9 @@ export function PublicMapPanel({
         </div>
       ) : null}
 
+      {/* Ambient Weather Context (Open-Meteo + Separated Local Sensor Ground Truth) */}
+      <AmbientWeatherPanel variant="public" overrideCoords={userWeatherCoords} />
+
       {/* Integrated Corridor List */}
       <div className="flex flex-col gap-1.5">
         <span
@@ -375,7 +388,10 @@ export function PublicMapPanel({
                   type="button"
                   role="option"
                   aria-selected={isSelected}
-                  onClick={() => onFocusNode(node)}
+                  onClick={() => {
+                    setUserWeatherCoords(null);
+                    onFocusNode(node);
+                  }}
                   className="w-full min-h-[44px] px-2.5 py-2 rounded-[4px] border text-left flex items-center justify-between gap-2 transition-colors"
                   style={{
                     backgroundColor: isSelected ? "var(--accent-signal-bg)" : "var(--bg-surface)",

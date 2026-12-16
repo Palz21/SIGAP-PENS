@@ -351,3 +351,71 @@ export function MinusZoomIcon(props: IconProps) {
     </BaseSvg>
   );
 }
+
+export function CloudSunIcon(props: IconProps) {
+  return (
+    <BaseSvg {...props}>
+      <circle cx="8.5" cy="8.5" r="3" />
+      <line x1="8.5" y1="2.5" x2="8.5" y2="4" />
+      <line x1="3" y1="8.5" x2="4.5" y2="8.5" />
+      <line x1="4.7" y1="4.7" x2="5.8" y2="5.8" />
+      <path d="M8 18.5h10.5a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6-1 3.5 3.5 0 0 0-1.2 8z" />
+    </BaseSvg>
+  );
+}
+
+export function CloudOvercastIcon(props: IconProps) {
+  return (
+    <BaseSvg {...props}>
+      <path d="M5.5 18h13a4 4 0 0 0 .5-7.95A5.5 5.5 0 0 0 8.4 8.5 4.2 4.2 0 0 0 5.5 18z" />
+    </BaseSvg>
+  );
+}
+
+export function FogMistIcon(props: IconProps) {
+  return (
+    <BaseSvg {...props}>
+      <path d="M5.5 12h13a3.5 3.5 0 0 0 .4-6.95A5 5 0 0 0 9.1 4.2 3.8 3.8 0 0 0 5.5 12z" />
+      <line x1="4" y1="15.5" x2="20" y2="15.5" />
+      <line x1="6" y1="19" x2="18" y2="19" />
+    </BaseSvg>
+  );
+}
+
+export function WindGustIcon(props: IconProps) {
+  return (
+    <BaseSvg {...props}>
+      <path d="M3 9h11.5a2.5 2.5 0 1 0-2.5-2.5" />
+      <path d="M3 13h15.5a2.5 2.5 0 1 1-2.5 2.5" />
+      <line x1="3" y1="17" x2="10.5" y2="17" />
+    </BaseSvg>
+  );
+}
+
+export function StormBoltIcon(props: IconProps) {
+  return (
+    <BaseSvg {...props}>
+      <path d="M5 13h14a3.5 3.5 0 0 0 .4-6.95A5.2 5.2 0 0 0 8.9 5.3 3.8 3.8 0 0 0 5 13z" />
+      <polyline points="12.5,13 9.5,17.5 13,17.5 11,21.5" />
+    </BaseSvg>
+  );
+}
+
+export function RefreshCwIcon(props: IconProps) {
+  return (
+    <BaseSvg {...props}>
+      <path d="M20 11a8 8 0 1 0-2.2 5.5" />
+      <polyline points="20,5.5 20,11 14.5,11" />
+    </BaseSvg>
+  );
+}
+
+export function UnknownStatusIcon(props: IconProps) {
+  return (
+    <BaseSvg {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.6-2.3 2-2.3 3.4" />
+      <circle cx="12" cy="17" r="0.9" fill="currentColor" stroke="none" />
+    </BaseSvg>
+  );
+}

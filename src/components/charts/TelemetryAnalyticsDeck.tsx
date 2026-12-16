@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { CameraLensIcon } from "@/components/icons/TacticalIcons";
+import { AmbientWeatherPanel } from "@/components/weather/AmbientWeatherPanel";
 import { DEFAULT_ROI_DISTANCE_M, DEFAULT_SPEED_LIMIT_KMH } from "@/config/blackspots";
 import { DEFAULT_RING_BUFFER_CAPACITY } from "@/lib/ringBuffer";
 import { useTrafficStore } from "@/store/useTrafficStore";
@@ -216,7 +217,8 @@ export function TelemetryAnalyticsDeck() {
   const imgFailed = Boolean(cameraUrl && failedCameraKey === activeCameraKey);
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-[1.35fr_1fr] gap-3">
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-1 xl:grid-cols-[1.35fr_1fr] gap-3">
       {/* Left: Dual-Axis Rolling Window Time-Series Chart */}
       <section
         aria-label="Grafik Time-Series Fusi Cuaca dan Lalu Lintas"
@@ -684,6 +686,10 @@ export function TelemetryAnalyticsDeck() {
           </span>
         </div>
       </section>
+      </div>
+
+      {/* Contextual Ambient Weather (Open-Meteo + Separated Local Sensor Ground Truth) */}
+      <AmbientWeatherPanel variant="operator" />
     </div>
   );
 }
