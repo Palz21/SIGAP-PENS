@@ -5,11 +5,12 @@ Proyek Akhir PENS: *Rancang Bangun Sistem Prediksi Risiko Kecelakaan Lalu Lintas
 
 | Atribut | Nilai |
 | :--- | :--- |
-| Versi dokumen | 1.0 |
-| Tanggal | 6 Desember 2026 |
+| Versi dokumen | 1.1 |
+| Tanggal | 25 Desember 2026 |
 | Pemilik | Naufal (Palz21) |
 | Repositori | https://github.com/Palz21/SIGAP-PENS |
-| Status | Tahap 1 selesai. Tahap 2 dan 3 menunggu dataset dan perangkat keras. |
+| URL Produksi | https://sigap-pens.vercel.app (Vercel Hobby, HTTPS) |
+| Status | Tahap 1 selesai & terdeploy di Vercel. Tahap 2 dan 3 menunggu dataset dan perangkat keras. |
 
 Dokumen terkait:
 - [DESIGN.md](../DESIGN.md): sistem visual, warna risiko, tipografi, layout
@@ -112,18 +113,20 @@ Status: ✅ selesai, 🔶 sebagian (tersedia di sisi web, menunggu backend/hardw
 
 | ID | Kebutuhan | Kriteria penerimaan | Status |
 | :--- | :--- | :--- | :---: |
-| F-MAP-01 | Peta GIS multi-blackspot | 4 titik default Surabaya/PENS tampil sebagai marker + garis koridor di MapLibre GL JS | ✅ |
-| F-MAP-02 | Warna marker real-time | Warna berubah sesuai level tanpa remount peta. High/Critical berdenyut (pulse) | ✅ |
-| F-MAP-03 | Basemap gratis tanpa API key | OpenFreeMap (`dark`, `liberty`) dengan fallback saat offline | ✅ |
+| F-MAP-01 | Peta GIS multi-blackspot | 4 titik default Surabaya/PENS dengan polilin multi-vertex mengikuti jalan asli + `fitBounds` proporsional & casing koridor kontras tinggi (Dark/Daylight) | ✅ |
+| F-MAP-02 | Warna marker real-time | Warna berubah sesuai level tanpa remount peta. High/Critical berdenyut (pulse) + label `symbol` anti-overlap | ✅ |
+| F-MAP-03 | Basemap gratis tanpa API key | OpenFreeMap (`dark`, `liberty`) dengan fallback saat offline + layer bangunan 3D (`fill-extrusion`, toggle `2D/3D` pitch 45°) | ✅ |
 | F-MAP-04 | Toggle Dark Command / Daylight | Satu klik, kamera peta tidak ter-reset | ✅ |
-| F-MAP-05 | Panel detail segmen | Klik marker memilih node dan memperbarui semua panel | ✅ |
-| F-TEL-01 | Kartu 6 parameter | Angka `tabular-nums`, tren 10 sampel, sumber sensor | ✅ |
+| F-MAP-05 | Panel detail segmen & HUD Kartografi | Klik marker memilih node; HUD Zoom `+/-`, Kompas/Reset North, `Expand Map`, `ScaleControl`, koordinat kursor live (`IBM Plex Mono`) | ✅ |
+| F-MAP-06 | Layer Switcher, Buffer & Camera FOV | Popover toggle 4 layer: `Koridor Risiko`, `Zona Buffer (180m-280m)`, `Kerucut FOV Kamera (ROI Δd)`, dan `Bangunan 3D` | ✅ |
+| F-TEL-01 | Kartu 6 parameter | Strip horizontal 6 kolom `tabular-nums`, sparkline 24 sampel, tren 10 sampel, bar kepatuhan batas kecepatan `St`, sumber sensor | ✅ |
 | F-TEL-02 | Transparansi imputasi | Field hasil imputasi diberi badge `IMPUTED` + banner penjelasan | ✅ |
 | F-TEL-03 | Kecepatan vs batas segmen | Kartu `St` menampilkan status aman atau `+X km/jam di atas batas` | ✅ |
 | F-TEL-04 | Referensi fisik ROI | `ROI Δd` dalam meter tampil di kartu `D`, `St`, dan panel kamera | ✅ |
 | F-TEL-05 | Grafik time-series | Rolling window 60 sampel, 4 pasangan (R–St, D–St, T–RH, L–St) | ✅ |
 | F-TEL-06 | Komposisi kendaraan YOLO | Breakdown `motor`, `mobil`, `truk_bus` | ✅ |
-| F-TEL-07 | Pratinjau kamera Edge CV | Mendukung URL MJPEG/snapshot, fallback informatif + tombol muat ulang | ✅ |
+| F-TEL-07 | Pratinjau kamera Edge CV | Mendukung URL MJPEG/snapshot, overlay reticle kalibrasi `ROI Δd`, fallback informatif + tombol muat ulang | ✅ |
+| F-TEL-08 | Cuaca Sekitar (Anti-Halusinasi) | Data Open-Meteo (tanpa API key, timeout 5 dtk, cache 10 mnt, `STALE` >30 mnt, `UNAVAILABLE` >2 jam, atribusi Open-Meteo) ditampilkan terpisah dari `Sensor lokasi` & tidak masuk ke vektor ML | ✅ |
 | F-ML-01 | Status risiko aktif | Level, confidence %, nama model | ✅ |
 | F-ML-02 | Probabilitas 4 kelas | Bar distribusi Low/Moderate/High/Critical | ✅ |
 | F-ML-03 | Faktor pemicu | Daftar `contributing_factors` dengan skor dampak | ✅ |
@@ -137,11 +140,12 @@ Status: ✅ selesai, 🔶 sebagian (tersedia di sisi web, menunggu backend/hardw
 | F-ENG-03 | Mode Simulator | 4 preset risiko + tangga eskalasi otomatis | ✅ |
 | F-ENG-04 | Fault Injection | DHT22 drop, ESP32 offline, Edge CV 0 FPS, latency spike, WebSocket putus | ✅ |
 | F-ENG-05 | Adapter Supabase opsional | Aktif hanya bila env diisi. Menulis data hanya di mode LIVE | ✅ |
-| F-OPS-01 | Monitor kesehatan node | Heartbeat ESP32, status/FPS Edge CV, status MQTT, latensi e2e | ✅ |
+| F-OPS-01 | Monitor kesehatan node & Pipeline Strip | Heartbeat ESP32, status/FPS Edge CV, status MQTT, latensi e2e, serta mini-strip pipeline `ESP32 -> Edge CV -> XGBoost -> Aktuator` | ✅ |
 | F-OPS-02 | Editor titik blackspot | Tambah/edit nama, koordinat, batas kecepatan, ROI, URL kamera. Validasi + persistensi `localStorage` | ✅ |
 | F-OPS-03 | Log insiden | Filter level, node, pencarian teks | ✅ |
-| F-OPS-04 | Ekspor Bab 4 | CSV 18 kolom (RFC 4180) dan JSON bundle | ✅ |
-| F-SEC-01 | Mode Publik / Operator | Mode Publik mengunci override, simulator, dan editor. Kembali ke Operator butuh PIN | ✅ |
+| F-OPS-04 | Ekspor Bab 4 | CSV 18 kolom (RFC 4180) dan JSON bundle (`sigap-pens-bab4-*`) | ✅ |
+| F-OPS-05 | Header 2 baris padat | Baris 1: identitas + role switch + toggle `[SIMULASI \| LIVE WS]` tergabung latensi + `Jeda` + cuaca `SBY XX°C` + tema; Baris 2: 4 tab + quick switcher `BS-01..04` (`flyTo`) + badge bahaya global + jam live WIB | ✅ |
+| F-SEC-01 | Mode Publik Map-First / Operator | Mode Publik menyembunyikan sensor mentah/grafik/kontrol teknis, menyajikan 1 floating panel ramping + pencarian koridor + `Lokasi Saya` (Geolocation Haversine ke blackspot terdekat). Kembali ke Operator butuh PIN `2026` | ✅ |
 
 ### 6.2 Tahap 2: Fusion Server & Model ML
 
@@ -176,8 +180,8 @@ Status: ✅ selesai, 🔶 sebagian (tersedia di sisi web, menunggu backend/hardw
 | ID | Kategori | Kebutuhan | Status Tahap 1 |
 | :--- | :--- | :--- | :--- |
 | NF-01 | Performa | Peta dan panel diperbarui 1 Hz tanpa patah (target 60 FPS) | ✅ GeoJSON `setData`, tanpa remount |
-| NF-02 | Performa | First Contentful Paint < 1,5 s di desktop | ✅ 400 ms |
-| NF-03 | Memori | Stream berjalan lama tidak bocor | ✅ +0,8 MB setelah 60 s pada 1 Hz (ring buffer) |
+| NF-02 | Performa | First Contentful Paint < 1,5 s di desktop | ✅ 692 ms (build produksi + GIS 3D & Cuaca) |
+| NF-03 | Memori | Stream berjalan lama tidak bocor | ✅ +0,89 MB setelah 60 s pada 1 Hz (ring buffer) |
 | NF-04 | Latensi | Latensi end-to-end sensor → dashboard/LED < 2 s | 🔶 Diukur dan ditampilkan. Nilai nyata menunggu Tahap 2–3 |
 | NF-05 | Keandalan | Sensor drop dan jaringan putus tidak menyebabkan crash | ✅ Diuji lewat fault injection |
 | NF-06 | Aksesibilitas | Kontras WCAG AA, navigasi keyboard, target sentuh ≥ 44 px | ✅ |
@@ -210,7 +214,7 @@ flowchart LR
 
 | Tahap | Keluaran | Ketergantungan |
 | :--- | :--- | :--- |
-| 1 | Dashboard, kontrak API/MQTT, skema DB, simulator | Tidak ada (selesai) |
+| 1 | Dashboard (live di https://sigap-pens.vercel.app), kontrak API/MQTT, skema DB, simulator, cuaca Open-Meteo | Tidak ada (selesai) |
 | 2 | Server fusi berjalan dengan model terlatih | Dataset berlabel |
 | 3 | Node cuaca, node aktuator, dan Edge CV mengirim data nyata | Perangkat keras terpasang |
 | 4 | Data uji lapangan, metrik di §8 | Tahap 2 dan 3 |
