@@ -174,7 +174,11 @@ function buildGeoJsonCollections(
       },
     });
 
-    const shortLabel = node.location_name.replace(/^Jl\.\s+/i, "").slice(0, 26);
+    const shortLabel = node.location_name
+      .replace(/^Jl\.\s+/i, "")
+      .replace(/\s*\([^)]*\)\s*/g, "")
+      .replace(/\s*-\s*Kertajaya$/i, "")
+      .trim();
 
     pointFeatures.push({
       type: "Feature",

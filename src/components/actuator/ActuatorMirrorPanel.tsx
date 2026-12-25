@@ -146,34 +146,29 @@ export function ActuatorMirrorPanel() {
   return (
     <section
       aria-label="Cermin Aktuator Lokal dan Manual Override"
-      className="rounded-[6px] border p-3.5 flex flex-col gap-3"
+      className="rounded-[6px] border p-4 flex flex-col gap-3"
       style={{
         backgroundColor: "var(--bg-surface)",
         borderColor: "var(--border-subtle)",
       }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-secondary)" }}>
-            Aktuator Lokal (traffic/blackspot/alert)
+        <div className="flex items-baseline gap-2 min-w-0">
+          <h2 className="text-[13px] font-semibold m-0" style={{ color: "var(--text-primary)" }}>
+            Aktuator lokal
           </h2>
+          <span className="font-mono-num text-[11px] truncate" style={{ color: "var(--text-muted)" }}>
+            traffic/blackspot/alert
+          </span>
         </div>
         <span
-          className="font-mono-num text-[11px] font-semibold px-2 py-0.5 rounded-[3px] border"
+          className="font-mono-num text-[11px] font-semibold"
           data-testid="actuator-trigger-source"
           style={{
-            backgroundColor:
-              actuator.triggered_by === "MANUAL_OVERRIDE"
-                ? "var(--risk-critical-bg)"
-                : "var(--bg-elevated)",
-            borderColor:
-              actuator.triggered_by === "MANUAL_OVERRIDE"
-                ? "var(--risk-critical-border)"
-                : "var(--border-subtle)",
             color:
               actuator.triggered_by === "MANUAL_OVERRIDE"
                 ? "var(--risk-critical-ink)"
-                : "var(--text-secondary)",
+                : "var(--text-muted)",
           }}
         >
           {actuator.triggered_by}
@@ -491,24 +486,21 @@ export function ActuatorMirrorPanel() {
       )}
 
       {/* Recent Downlink Command Log */}
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: "var(--text-secondary)" }}>
-          Riwayat Perintah Downlink ({nodeCommands.length})
+      <div className="flex flex-col gap-1.5 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+        <span className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+          Riwayat perintah downlink ({nodeCommands.length})
         </span>
         {nodeCommands.length === 0 ? (
-          <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+          <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
             Belum ada perintah downlink tercatat pada node ini.
           </p>
         ) : (
-          <ul className="flex flex-col gap-1.5 m-0 p-0 list-none">
+          <ul className="flex flex-col divide-y m-0 p-0 list-none" style={{ borderColor: "var(--border-subtle)" }}>
             {nodeCommands.map((cmd) => (
               <li
                 key={cmd.command_id}
-                className="rounded-[4px] border px-2.5 py-1.5 text-[11px] flex flex-col gap-1"
-                style={{
-                  backgroundColor: "var(--bg-elevated)",
-                  borderColor: "var(--border-subtle)",
-                }}
+                className="py-1.5 text-[11px] flex flex-col gap-0.5"
+                style={{ borderColor: "var(--border-subtle)" }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <span className="font-mono-num" style={{ color: "var(--text-muted)" }}>

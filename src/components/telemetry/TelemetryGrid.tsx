@@ -177,31 +177,32 @@ export function TelemetryGrid() {
   return (
     <section
       aria-label="6 Parameter Fusi Telemetri"
-      className="rounded-[6px] border p-3"
+      className="rounded-[6px] border overflow-hidden"
       style={{
         backgroundColor: "var(--bg-surface)",
         borderColor: "var(--border-subtle)",
       }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-        <div>
-          <h2 className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-secondary)" }}>
-            Vektor Fusi X = [T, RH, L, R, D, St]
-          </h2>
-        </div>
+      <div
+        className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b"
+        style={{ borderColor: "var(--border-subtle)" }}
+      >
+        <h2 className="text-[13px] font-semibold m-0" style={{ color: "var(--text-primary)" }}>
+          Telemetri fusi <span className="font-mono-num font-normal text-xs" style={{ color: "var(--text-muted)" }}>X = [T, RH, L, R, D, St]</span>
+        </h2>
         <div className="flex flex-wrap items-center gap-2 font-mono-num text-[11px]" style={{ color: "var(--text-muted)" }}>
-          <span>ROI Δd: {roiDistanceM}m</span>
-          <span aria-hidden="true">|</span>
-          <span>Δt: {frame.fusion_meta.delta_t_sec.toFixed(2)}s</span>
-          <span aria-hidden="true">|</span>
-          <span>Latensi: {frame.fusion_meta.e2e_latency_ms} ms</span>
+          <span>ROI Δd {roiDistanceM}m</span>
+          <span aria-hidden="true">·</span>
+          <span>Δt {frame.fusion_meta.delta_t_sec.toFixed(2)}s</span>
+          <span aria-hidden="true">·</span>
+          <span>{frame.fusion_meta.e2e_latency_ms} ms</span>
         </div>
       </div>
 
       {frame.fusion_meta.imputed_fields.length > 0 ? (
         <div
           role="status"
-          className="mb-2.5 rounded-[4px] border px-2.5 py-2 text-xs flex flex-wrap items-center justify-between gap-2"
+          className="border-b px-3.5 py-2 text-xs flex flex-wrap items-center justify-between gap-2"
           style={{
             backgroundColor: "var(--imputed-bg)",
             borderColor: "var(--imputed-border)",
@@ -218,7 +219,11 @@ export function TelemetryGrid() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
+      {/* Unified hairline instrument bar (zero box-in-box borders) */}
+      <div
+        className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-px"
+        style={{ backgroundColor: "var(--border-subtle)" }}
+      >
         {PARAMETER_SPECS.map((spec) => {
           const isImputed = imputedSet.has(spec.key);
           const trend = computeTrendLabel(
@@ -240,22 +245,13 @@ export function TelemetryGrid() {
               : 0;
           const limitMarkerPct = Math.round((1 / 1.4) * 100);
 
-          const cardBorderColor = isImputed
-            ? "var(--imputed-border)"
-            : isOverSpeed
-              ? overSpeedSevere
-                ? "var(--risk-critical-border)"
-                : "var(--risk-high-border)"
-              : "var(--border-subtle)";
-
           return (
             <div
               key={spec.key}
               data-testid={`telemetry-card-${spec.key}`}
-              className="rounded-[4px] border p-2.5 flex flex-col justify-between gap-1.5 min-w-0"
+              className="p-3 flex flex-col justify-between gap-2 min-w-0"
               style={{
-                backgroundColor: isImputed ? "var(--imputed-bg)" : "var(--bg-elevated)",
-                borderColor: cardBorderColor,
+                backgroundColor: isImputed ? "var(--imputed-bg)" : "var(--bg-surface)",
               }}
             >
               <div className="flex items-center justify-between gap-1">
@@ -263,16 +259,15 @@ export function TelemetryGrid() {
                   className="inline-flex items-center gap-1.5 text-xs font-medium truncate"
                   style={{ color: "var(--text-secondary)" }}
                 >
-                  <span style={{ color: "var(--accent-signal-ink)" }}>{spec.icon}</span>
+                  <span style={{ color: "var(--text-muted)" }}>{spec.icon}</span>
                   <span className="truncate">{spec.label}</span>
                 </span>
                 {isImputed ? (
                   <span
-                    className="px-1.5 py-0.5 rounded-[3px] text-[10px] font-bold tracking-wide border shrink-0"
+                    className="px-1.5 py-0.5 rounded-[3px] text-[10px] font-bold tracking-wide shrink-0"
                     style={{
                       color: "var(--imputed-ink)",
-                      borderColor: "var(--imputed-border)",
-                      backgroundColor: "var(--bg-surface)",
+                      backgroundColor: "var(--bg-elevated)",
                     }}
                     data-testid={`imputed-badge-${spec.key}`}
                   >
@@ -280,11 +275,8 @@ export function TelemetryGrid() {
                   </span>
                 ) : (
                   <span
-                    className="font-mono-num text-[10px] font-semibold px-1.5 py-0.5 rounded-[3px]"
-                    style={{
-                      color: "var(--text-muted)",
-                      backgroundColor: "var(--bg-surface)",
-                    }}
+                    className="font-mono-num text-[10px] font-medium shrink-0"
+                    style={{ color: "var(--text-muted)" }}
                   >
                     {spec.symbol}
                   </span>
@@ -293,7 +285,7 @@ export function TelemetryGrid() {
 
               <div className="flex items-baseline justify-between gap-1">
                 <div className="flex items-baseline gap-1 min-w-0">
-                  <span className="font-mono-num text-xl font-semibold leading-none tracking-tight">
+                  <span className="font-mono-num text-[22px] font-semibold leading-none tracking-tight">
                     {spec.formatValue(frame)}
                   </span>
                   <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
@@ -302,7 +294,7 @@ export function TelemetryGrid() {
                 </div>
                 <span
                   className="font-mono-num text-[11px] shrink-0"
-                  style={{ color: "var(--text-secondary)" }}
+                  style={{ color: "var(--text-muted)" }}
                   title="Perubahan terhadap 10 sampel sebelumnya"
                 >
                   {trend}
@@ -313,8 +305,8 @@ export function TelemetryGrid() {
               {spec.key === "St" ? (
                 <div className="flex flex-col gap-1" aria-hidden="true">
                   <div
-                    className="relative h-2 w-full rounded-[2px] overflow-hidden"
-                    style={{ backgroundColor: "var(--bg-surface)" }}
+                    className="relative h-1.5 w-full rounded-[2px] overflow-hidden"
+                    style={{ backgroundColor: "var(--bg-elevated)" }}
                   >
                     <div
                       className="h-full transition-[width] duration-200"
@@ -332,7 +324,7 @@ export function TelemetryGrid() {
                       style={{
                         left: `${limitMarkerPct}%`,
                         backgroundColor: "var(--text-primary)",
-                        opacity: 0.7,
+                        opacity: 0.65,
                       }}
                     />
                   </div>
@@ -340,14 +332,14 @@ export function TelemetryGrid() {
               ) : sparkPath ? (
                 <svg
                   viewBox="0 0 120 22"
-                  className="w-full h-[22px] block overflow-visible"
+                  className="w-full h-[20px] block overflow-visible"
                   aria-hidden="true"
                 >
                   <path
                     d={sparkPath}
                     fill="none"
                     stroke={isImputed ? "var(--imputed-ink)" : SPARKLINE_COLOR[spec.key]}
-                    strokeWidth="1.6"
+                    strokeWidth="1.5"
                     strokeLinejoin="round"
                     strokeLinecap="round"
                   />
@@ -357,15 +349,11 @@ export function TelemetryGrid() {
               {spec.key === "D" ? (
                 <div
                   data-testid="density-roi-badge"
-                  className="rounded-[3px] border px-1.5 py-1 text-[10px] font-mono-num flex flex-wrap items-center justify-between gap-1"
-                  style={{
-                    backgroundColor: "var(--bg-surface)",
-                    borderColor: "var(--border-subtle)",
-                    color: "var(--text-secondary)",
-                  }}
+                  className="text-[10px] font-mono-num flex flex-wrap items-center justify-between gap-1"
+                  style={{ color: "var(--text-secondary)" }}
                 >
                   <span>ROI Δd: {roiDistanceM} m</span>
-                  <span className="shrink-0" style={{ color: "var(--accent-signal-ink)" }}>
+                  <span className="shrink-0" style={{ color: "var(--text-muted)" }}>
                     /{roiDistanceM}m
                   </span>
                 </div>
@@ -374,18 +362,8 @@ export function TelemetryGrid() {
               {speedCompliance ? (
                 <div
                   data-testid="speed-limit-status"
-                  className="rounded-[3px] border px-1.5 py-1 text-[10px] font-semibold flex items-center gap-1 min-w-0"
+                  className="text-[10px] font-semibold flex items-center gap-1 min-w-0"
                   style={{
-                    backgroundColor: speedCompliance.isOverLimit
-                      ? overSpeedSevere
-                        ? "var(--risk-critical-bg)"
-                        : "var(--risk-high-bg)"
-                      : "var(--risk-low-bg)",
-                    borderColor: speedCompliance.isOverLimit
-                      ? overSpeedSevere
-                        ? "var(--risk-critical-border)"
-                        : "var(--risk-high-border)"
-                      : "var(--risk-low-border)",
                     color: speedCompliance.isOverLimit
                       ? overSpeedSevere
                         ? "var(--risk-critical-ink)"
@@ -410,16 +388,16 @@ export function TelemetryGrid() {
               ) : null}
 
               <div
-                className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5 pt-1 border-t text-[11px]"
-                style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
+                className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5 text-[10px]"
+                style={{ color: "var(--text-muted)" }}
               >
                 <span
-                  className="font-mono-num text-[10px] leading-tight break-words min-w-0"
+                  className="font-mono-num leading-tight break-words min-w-0"
                   data-testid={spec.key === "St" ? "speed-roi-formula" : undefined}
                 >
                   {spec.subText(frame, cardCtx)}
                 </span>
-                <span className="shrink-0 text-[10px]">{spec.sensor}</span>
+                <span className="shrink-0">{spec.sensor}</span>
               </div>
             </div>
           );

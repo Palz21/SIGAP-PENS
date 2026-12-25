@@ -290,30 +290,25 @@ export function CommandHeader() {
         }}
       >
         <div className="max-w-[1680px] mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
-          {/* Identity & Title */}
-          <div className="flex items-center gap-2 min-w-0">
-            <div
-              className="w-8 h-8 rounded-[4px] border flex items-center justify-center shrink-0"
-              style={{
-                backgroundColor: "var(--bg-elevated)",
-                borderColor: "var(--border-strong)",
-                color: "var(--accent-signal)",
-              }}
-            >
-              <RadarSignalIcon size={18} />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-sm sm:text-[15px] font-bold leading-tight truncate m-0">
+          {/* Identity & Title (Editorial, no invented icon box) */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <RadarSignalIcon
+              size={20}
+              className="shrink-0"
+              style={{ color: "var(--accent-signal)" }}
+            />
+            <div className="min-w-0 flex items-baseline gap-2.5">
+              <h1 className="text-[15px] font-semibold tracking-[-0.015em] leading-tight truncate m-0">
                 {isOperator ? "SIGAP-PENS Command Center" : "SIGAP-PENS: Info Risiko Jalan"}
               </h1>
-              <p
-                className="hidden xl:block text-[11px] truncate m-0 leading-tight"
-                style={{ color: "var(--text-secondary)" }}
+              <span
+                className="hidden 2xl:inline text-xs truncate"
+                style={{ color: "var(--text-muted)" }}
               >
                 {isOperator
-                  ? "Prediksi Risiko Kecelakaan Real-Time (IoT, Edge CV & ML)"
-                  : "Peta Pemantauan Koridor Rawan Kecelakaan Surabaya"}
-              </p>
+                  ? "Surabaya Corridor Risk Telemetry"
+                  : "Koridor Rawan Surabaya"}
+              </span>
             </div>
           </div>
 

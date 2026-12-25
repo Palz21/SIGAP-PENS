@@ -2,99 +2,101 @@
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 /* ==========================================================================
-   SIGAP-PENS Design Tokens: Dual Theme (Dark Command & High-Contrast Daylight)
-   Defined per DESIGN.md (WCAG AA/AAA verified contrast ratios)
+   SIGAP-PENS Design Tokens: Architectural Cartography & Highway Instrumentation
+   - Dark Command: Matte warm graphite (#111214), zero Tailwind blue-slate tint
+   - Daylight Outdoor: Warm mineral paper (#F5F4F0), high-glare legibility
+   - Single grounded signal accent + canonical Tabel 3.2 risk symbology
    ========================================================================== */
 
 :root,
 [data-theme="dark"] {
-  --bg-canvas: #0b0f14;
-  --bg-surface: #121923;
-  --bg-elevated: #192330;
-  --bg-overlay: rgba(15, 22, 31, 0.92);
-  --bg-hud: rgba(15, 22, 31, 0.88);
+  --bg-canvas: #111214;
+  --bg-surface: #17191c;
+  --bg-elevated: #1f2227;
+  --bg-overlay: rgba(20, 22, 25, 0.94);
+  --bg-hud: rgba(20, 22, 25, 0.9);
   --hud-blur: blur(8px);
-  --border-subtle: #253244;
-  --border-strong: #3a4c63;
+  --border-subtle: #272a30;
+  --border-strong: #3a3f48;
 
-  --text-primary: #f1f5f9;
-  --text-secondary: #a8b8cb;
-  --text-muted: #8497ae;
+  --text-primary: #f2f1ed;
+  --text-secondary: #a6a9b2;
+  --text-muted: #7c808b;
 
-  --accent-signal: #38bdf8;
-  --accent-signal-bg: rgba(14, 165, 233, 0.16);
-  --accent-signal-ink: #7dd3fc;
+  --accent-signal: #4f86f7;
+  --accent-signal-bg: rgba(79, 134, 247, 0.14);
+  --accent-signal-ink: #8cb4ff;
 
   /* Canonical 4-level risk palette (Tabel 3.2) */
-  --risk-low: #22c55e;
-  --risk-low-ink: #4ade80;
-  --risk-low-bg: rgba(22, 163, 74, 0.18);
-  --risk-low-border: rgba(34, 197, 94, 0.45);
+  --risk-low: #1ea857;
+  --risk-low-ink: #57d68d;
+  --risk-low-bg: rgba(30, 168, 87, 0.14);
+  --risk-low-border: rgba(30, 168, 87, 0.4);
 
-  --risk-moderate: #eab308;
-  --risk-moderate-ink: #fde047;
-  --risk-moderate-bg: rgba(202, 138, 4, 0.2);
-  --risk-moderate-border: rgba(234, 179, 8, 0.5);
+  --risk-moderate: #d99b16;
+  --risk-moderate-ink: #f3c44e;
+  --risk-moderate-bg: rgba(217, 155, 22, 0.16);
+  --risk-moderate-border: rgba(217, 155, 22, 0.45);
 
-  --risk-high: #f97316;
-  --risk-high-ink: #fdba74;
-  --risk-high-bg: rgba(234, 88, 12, 0.22);
-  --risk-high-border: rgba(249, 115, 22, 0.55);
+  --risk-high: #e8671c;
+  --risk-high-ink: #f89e64;
+  --risk-high-bg: rgba(232, 103, 28, 0.18);
+  --risk-high-border: rgba(232, 103, 28, 0.48);
 
-  --risk-critical: #ef4444;
-  --risk-critical-ink: #fca5a5;
-  --risk-critical-bg: rgba(220, 38, 38, 0.24);
-  --risk-critical-border: rgba(239, 68, 68, 0.6);
+  --risk-critical: #dc3535;
+  --risk-critical-ink: #f88383;
+  --risk-critical-bg: rgba(220, 53, 53, 0.2);
+  --risk-critical-border: rgba(220, 53, 53, 0.52);
 
   /* Imputed telemetry warning */
-  --imputed-ink: #fcd34d;
-  --imputed-bg: rgba(217, 119, 6, 0.22);
-  --imputed-border: rgba(245, 158, 11, 0.55);
+  --imputed-ink: #f3c44e;
+  --imputed-bg: rgba(217, 155, 22, 0.18);
+  --imputed-border: rgba(217, 155, 22, 0.5);
 
   color-scheme: dark;
 }
 
 [data-theme="daylight"] {
-  --bg-canvas: #eef2f6;
+  --bg-canvas: #f5f4f0;
   --bg-surface: #ffffff;
-  --bg-elevated: #f8fafc;
+  --bg-elevated: #faf9f6;
   --bg-overlay: rgba(255, 255, 255, 0.95);
   --bg-hud: rgba(255, 255, 255, 0.92);
   --hud-blur: blur(8px);
-  --border-subtle: #cbd5e1;
-  --border-strong: #94a3b8;
+  --border-subtle: #e4e1da;
+  --border-strong: #c8c4ba;
 
-  --text-primary: #090d12;
-  --text-secondary: #334155;
-  --text-muted: #475569;
+  --text-primary: #141517;
+  --text-secondary: #4a4d54;
+  --text-muted: #676a72;
 
-  --accent-signal: #0369a1;
-  --accent-signal-bg: #e0f2fe;
-  --accent-signal-ink: #075985;
+  --accent-signal: #1d4ed8;
+  --accent-signal-bg: #eff4ff;
+  --accent-signal-ink: #1e40af;
 
   /* Deepened Daylight risk inks for outdoor glare readability (>= 4.5:1) */
-  --risk-low: #16a34a;
+  --risk-low: #15803d;
   --risk-low-ink: #166534;
-  --risk-low-bg: #dcfce7;
-  --risk-low-border: #16a34a;
+  --risk-low-bg: #ecfdf3;
+  --risk-low-border: #86efac;
 
-  --risk-moderate: #ca8a04;
-  --risk-moderate-ink: #713f12;
-  --risk-moderate-bg: #fef9c3;
-  --risk-moderate-border: #ca8a04;
+  --risk-moderate: #b45309;
+  --risk-moderate-ink: #78350f;
+  --risk-moderate-bg: #fefce8;
+  --risk-moderate-border: #eab308;
 
-  --risk-high: #ea580c;
+  --risk-high: #c2410c;
   --risk-high-ink: #9a3412;
-  --risk-high-bg: #ffedd5;
-  --risk-high-border: #ea580c;
+  --risk-high-bg: #fff7ed;
+  --risk-high-border: #fb923c;
 
-  --risk-critical: #dc2626;
+  --risk-critical: #b91c1c;
   --risk-critical-ink: #991b1b;
-  --risk-critical-bg: #fee2e2;
-  --risk-critical-border: #dc2626;
+  --risk-critical-bg: #fef2f2;
+  --risk-critical-border: #f87171;
 
   --imputed-ink: #92400e;
-  --imputed-bg: #fef3c7;
+  --imputed-bg: #fffbeb;
   --imputed-border: #d97706;
 
   color-scheme: light;
@@ -147,32 +149,30 @@ input:disabled,
   outline-offset: 2px;
 }
 
-/* LED Dot-Matrix Housing (Authentic physical highway VMS board mirror) */
+/* Physical highway VMS LED dot-matrix board mirror */
 .led-matrix-panel {
-  background-color: #080b0e;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 0);
+  background-color: #090a0c;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 0);
   background-size: 6px 6px;
-  border: 2px solid #26313e;
+  border: 1px solid #262930;
 }
 
 .led-glow-low {
-  color: #4ade80;
-  text-shadow: 0 0 8px rgba(74, 222, 128, 0.45);
+  color: #57d68d;
 }
 
 .led-glow-moderate {
-  color: #facc15;
-  text-shadow: 0 0 8px rgba(250, 204, 21, 0.45);
+  color: #f3c44e;
 }
 
 .led-glow-high {
-  color: #fb923c;
-  text-shadow: 0 0 10px rgba(251, 146, 60, 0.55);
+  color: #f89e64;
+  text-shadow: 0 0 8px rgba(248, 158, 100, 0.35);
 }
 
 .led-glow-critical {
-  color: #f87171;
-  text-shadow: 0 0 12px rgba(248, 113, 113, 0.7);
+  color: #f88383;
+  text-shadow: 0 0 10px rgba(248, 131, 131, 0.5);
 }
 
 /* Functional high-urgency indicator for active Critical Buzzer only */
@@ -216,7 +216,7 @@ input:disabled,
   color: var(--text-secondary) !important;
 }
 
-/* GIS Cartographic Scale Control & HUD surfaces (dose-capped blur on max 2 map overlays, R-10) */
+/* GIS Cartographic Scale Control & HUD surfaces */
 .maplibregl-ctrl-scale {
   background: var(--bg-overlay) !important;
   color: var(--text-primary) !important;

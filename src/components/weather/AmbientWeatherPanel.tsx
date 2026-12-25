@@ -111,10 +111,10 @@ export function AmbientWeatherPanel({
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-xs font-bold uppercase tracking-wide m-0">
-            Cuaca Sekitar
+          <h3 className="text-[13px] font-semibold m-0">
+            Cuaca sekitar
           </h3>
-          <p className="text-[11px] truncate m-0 mt-0.5" style={{ color: "var(--text-secondary)" }}>
+          <p className="text-[11px] truncate m-0 mt-0.5" style={{ color: "var(--text-muted)" }}>
             {targetLabel}
             {isUsingUserLocation ? " (Koordinat dibulatkan)" : ""}
           </p>

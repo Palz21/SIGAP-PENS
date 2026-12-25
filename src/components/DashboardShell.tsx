@@ -154,11 +154,11 @@ export function DashboardShell() {
           }}
         >
           <div className="max-w-[1680px] mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
-            {/* Left: 4 Navigation Tabs */}
+            {/* Left: 4 Navigation Tabs (Clean underline tabs, no pill-box clutter) */}
             <div
               role="tablist"
               aria-label="Pilih panel operasional"
-              className="flex flex-wrap items-center gap-1.5"
+              className="flex flex-wrap items-center gap-1"
             >
               {COMMAND_TABS.map((tab) => {
                 const active = bottomTab === tab.id;
@@ -170,23 +170,21 @@ export function DashboardShell() {
                     aria-selected={active}
                     data-testid={`deck-tab-${tab.id}`}
                     onClick={() => setBottomTab(tab.id)}
-                    className="min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                    className="min-h-[44px] px-3 border-b-2 text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                     style={{
-                      backgroundColor: active ? "var(--accent-signal-bg)" : "var(--bg-elevated)",
-                      borderColor: active ? "var(--accent-signal)" : "var(--border-subtle)",
-                      color: active ? "var(--accent-signal-ink)" : "var(--text-secondary)",
+                      backgroundColor: "transparent",
+                      borderBottomColor: active ? "var(--accent-signal)" : "transparent",
+                      color: active ? "var(--text-primary)" : "var(--text-secondary)",
+                      fontWeight: active ? 600 : 500,
                     }}
                   >
                     <span>{tab.label}</span>
                     {tab.id === "incidents" && incidentCount > 0 ? (
                       <span
-                        className="font-mono-num text-[10px] px-1.5 py-0.5 rounded-[3px]"
-                        style={{
-                          backgroundColor: "var(--bg-surface)",
-                          color: "var(--text-primary)",
-                        }}
+                        className="font-mono-num text-[11px]"
+                        style={{ color: "var(--text-muted)" }}
                       >
-                        {incidentCount}
+                        ({incidentCount})
                       </span>
                     ) : null}
                     {tab.id === "simulator" && activeFaultCount > 0 ? (
@@ -197,7 +195,7 @@ export function DashboardShell() {
                           color: "var(--imputed-ink)",
                         }}
                       >
-                        {activeFaultCount} FAULT
+                        {activeFaultCount} fault
                       </span>
                     ) : null}
                   </button>
@@ -205,10 +203,10 @@ export function DashboardShell() {
               })}
             </div>
 
-            {/* Right: Mono Operational Strip (BS-01..BS-04 Quick Switcher + Global Hazard Badge + Live WIB Clock) */}
-            <div className="hidden md:flex flex-wrap lg:flex-nowrap items-center gap-1.5 font-mono-num text-xs lg:shrink-0 min-w-0">
+            {/* Right: Clean Mono Operational Strip (BS-01..BS-04 + Hazard Status + Live WIB Clock) */}
+            <div className="hidden md:flex flex-wrap lg:flex-nowrap items-center gap-2 font-mono-num text-xs lg:shrink-0 min-w-0">
               <div
-                className="inline-flex items-center gap-1"
+                className="inline-flex items-center gap-0.5"
                 role="group"
                 aria-label="Akses cepat titik blackspot"
               >
@@ -224,11 +222,11 @@ export function DashboardShell() {
                       aria-pressed={active}
                       aria-label={`Fokus peta ke ${node.location_name} (${risk})`}
                       onClick={() => handleQuickFlyTo(node.node_id)}
-                      className="min-h-[44px] px-2 rounded-[4px] border inline-flex items-center gap-1.5 text-[11px] font-semibold transition-colors whitespace-nowrap"
+                      className="min-h-[44px] px-2 rounded-[4px] inline-flex items-center gap-1.5 text-[11px] font-medium transition-colors whitespace-nowrap"
                       style={{
-                        backgroundColor: active ? "var(--accent-signal-bg)" : "var(--bg-elevated)",
-                        borderColor: active ? "var(--accent-signal)" : "var(--border-subtle)",
-                        color: active ? "var(--accent-signal-ink)" : "var(--text-secondary)",
+                        backgroundColor: active ? "var(--bg-elevated)" : "transparent",
+                        color: active ? "var(--text-primary)" : "var(--text-muted)",
+                        fontWeight: active ? 600 : 500,
                       }}
                     >
                       <span
@@ -242,6 +240,10 @@ export function DashboardShell() {
                 })}
               </div>
 
+              <span aria-hidden="true" style={{ color: "var(--border-strong)" }}>
+                |
+              </span>
+
               <button
                 type="button"
                 data-testid="global-hazard-badge"
@@ -251,20 +253,14 @@ export function DashboardShell() {
                   }
                 }}
                 aria-label="Lompat ke titik blackspot dengan risiko tertinggi"
-                className="min-h-[44px] px-2.5 rounded-[4px] border inline-flex items-center gap-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors"
+                className="min-h-[44px] px-2.5 rounded-[4px] inline-flex items-center gap-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors"
                 style={{
                   backgroundColor:
                     globalHazard.urgentCount > 0
                       ? globalHazard.hasCritical
                         ? "var(--risk-critical-bg)"
                         : "var(--risk-high-bg)"
-                      : "var(--risk-low-bg)",
-                  borderColor:
-                    globalHazard.urgentCount > 0
-                      ? globalHazard.hasCritical
-                        ? "var(--risk-critical-border)"
-                        : "var(--risk-high-border)"
-                      : "var(--risk-low-border)",
+                      : "transparent",
                   color:
                     globalHazard.urgentCount > 0
                       ? globalHazard.hasCritical
@@ -282,12 +278,8 @@ export function DashboardShell() {
 
               <span
                 data-testid="header-wib-clock"
-                className="hidden xl:inline-flex items-center min-h-[44px] px-2.5 rounded-[4px] border text-[11px] whitespace-nowrap"
-                style={{
-                  backgroundColor: "var(--bg-elevated)",
-                  borderColor: "var(--border-subtle)",
-                  color: "var(--text-secondary)",
-                }}
+                className="hidden xl:inline-flex items-center min-h-[44px] pl-1 text-[11px] whitespace-nowrap"
+                style={{ color: "var(--text-muted)" }}
               >
                 {clockWib}
               </span>

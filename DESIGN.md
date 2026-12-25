@@ -24,15 +24,15 @@ Sistem wajib mendukung dua kondisi kerja fisik yang bertolak belakang:
 
 | Token | Dark Command Mode | Daylight Outdoor Mode | Alasan Penggunaan |
 | :--- | :--- | :--- | :--- |
-| `--bg-canvas` | `#0B0F14` | `#EEF2F6` | Dasar netral aspal gelap / kertas lapangan tanpa rona ungu AI |
-| `--bg-surface` | `#121923` | `#FFFFFF` | Panel fungsional kontras tinggi |
-| `--bg-elevated` | `#192330` | `#F8FAFC` | Baris aktif, kartu parameter, dan input |
-| `--border-subtle` | `#253244` | `#CBD5E1` | Garis pemisah instrumen tegas (bukan bayangan mengambang) |
-| `--border-strong` | `#3A4C63` | `#94A3B8` | Batas kontrol interaktif & fokus |
-| `--text-primary` | `#F1F5F9` | `#090D12` | Rasio kontras > 13:1 (WCAG AAA) |
-| `--text-secondary` | `#9FB0C4` | `#334155` | Label parameter & metadata, rasio > 6.5:1 (WCAG AA+) |
-| `--text-muted` | `#7E91A8` | `#475569` | Satuan dan stempel waktu, tetap >= 4.5:1 |
-| `--accent-signal` | `#0EA5E9` | `#0369A1` | Aksen tunggal untuk fokus, tab aktif, dan seleksi segmen |
+| `--bg-canvas` | `#111214` | `#F5F4F0` | Grafit hangat matte / kertas mineral arsitektural (bebas warna biru-slate Tailwind generik) |
+| `--bg-surface` | `#17191C` | `#FFFFFF` | Panel fungsional kontras tinggi |
+| `--bg-elevated` | `#1F2227` | `#FAF9F6` | Baris aktif, kontrol, dan input |
+| `--border-subtle` | `#272A30` | `#E4E1DA` | Garis pemisah tipis (*hairline*) tegas tanpa box-in-box |
+| `--border-strong` | `#3A3F48` | `#C8C4BA` | Batas kontrol interaktif & fokus |
+| `--text-primary` | `#F2F1ED` | `#141517` | Rasio kontras > 13:1 (WCAG AAA) |
+| `--text-secondary` | `#A6A9B2` | `#4A4D54` | Label parameter & metadata, rasio > 6.5:1 (WCAG AA+) |
+| `--text-muted` | `#7C808B` | `#676A72` | Satuan dan stempel waktu, tetap >= 4.5:1 |
+| `--accent-signal` | `#4F86F7` | `#1D4ED8` | Aksen tunggal kobalt terukur (bukan neon cyan AI) untuk fokus & seleksi |
 
 ### Simbologi Risiko Kanonik (Tabel 3.2)
 
