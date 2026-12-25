@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_BLACKSPOTS } from "@/config/blackspots";
 import { BAB4_CSV_HEADERS, buildBab4Csv, escapeCsvCell } from "@/lib/exportBab4";
 import {
+  applyRiskHysteresis,
   buildActuatorPayload,
   evaluateRiskML,
   evaluateSpeedCompliance,
@@ -296,6 +297,89 @@ describe("ML Risk Escalation & Actuator Rules (Tabel 3.2)", () => {
       timestamp: "2026-12-05T15:00:00.000Z",
     });
     expect(critActuator.buzzer_active).toBe(true);
+  });
+
+  it("suppresses Critical acoustic buzzer on empty road (D=0) during heavy rain while keeping LED warning active", () => {
+    const emptyRoadStormFeatures = {
+      T: 24.5,
+      RH: 96,
+      L: 120,
+      L_adc: 1650,
+      R: 38.0,
+      rain_level: "LEBAT" as const,
+      D: 0,
+      vehicle_breakdown: { motor: 0, mobil: 0, truk_bus: 0 },
+      St: 0,
+    };
+
+    const ml = evaluateRiskML(emptyRoadStormFeatures, 50);
+    expect(ml.risk_level).toBe("High");
+    expect(ml.probabilities.Critical).toBe(0);
+
+    const actuator = buildActuatorPayload({
+      nodeId: "BS-PENS-01",
+      riskLevel: ml.risk_level,
+      features: emptyRoadStormFeatures,
+      timestamp: "2026-12-25T15:00:00.000Z",
+      speedLimitKmh: 50,
+    });
+    expect(actuator.buzzer_active).toBe(false);
+    expect(actuator.led_message).toBe("WASPADA JALAN LICIN - KURANGI KECEPATAN");
+  });
+
+  it("applies 3-tick temporal hysteresis and 10s cooldown on speeding vehicle (D>=1, St>60) in heavy rain", () => {
+    const singleSpeedingMotorStorm = {
+      T: 25.0,
+      RH: 94,
+      L: 180,
+      L_adc: 1750,
+      R: 32.0,
+      rain_level: "LEBAT" as const,
+      D: 1,
+      vehicle_breakdown: { motor: 1, mobil: 0, truk_bus: 0 },
+      St: 65.0,
+    };
+
+    const ml = evaluateRiskML(singleSpeedingMotorStorm, 50);
+    expect(ml.risk_level).toBe("Critical");
+
+    // Ticks 1 & 2 stay High to suppress single-frame tracking glitches
+    const t1 = applyRiskHysteresis({ rawRisk: ml.risk_level, vehicleCount: 1, nowMs: 1_000 });
+    expect(t1.effectiveRisk).toBe("High");
+    const t2 = applyRiskHysteresis({
+      rawRisk: ml.risk_level,
+      vehicleCount: 1,
+      nowMs: 2_000,
+      prev: t1.nextState,
+    });
+    expect(t2.effectiveRisk).toBe("High");
+
+    // Tick 3 promotes to Critical
+    const t3 = applyRiskHysteresis({
+      rawRisk: ml.risk_level,
+      vehicleCount: 1,
+      nowMs: 3_000,
+      prev: t2.nextState,
+    });
+    expect(t3.effectiveRisk).toBe("Critical");
+
+    // Cooldown holds Critical while vehicles remain present within 10s window
+    const t4 = applyRiskHysteresis({
+      rawRisk: "High",
+      vehicleCount: 2,
+      nowMs: 8_000,
+      prev: t3.nextState,
+    });
+    expect(t4.effectiveRisk).toBe("Critical");
+
+    // Empty road (D=0) releases Critical immediately to avoid empty-road buzzer alarm
+    const t5 = applyRiskHysteresis({
+      rawRisk: "High",
+      vehicleCount: 0,
+      nowMs: 9_000,
+      prev: t4.nextState,
+    });
+    expect(t5.effectiveRisk).toBe("High");
   });
 });
 

@@ -26,6 +26,80 @@ import type {
 export const IMPUTATION_STALENESS_TTL_MS = 30_000;
 export const HEARTBEAT_DEGRADED_MS = 10_000;
 export const HEARTBEAT_OFFLINE_MS = 30_000;
+export const CRITICAL_PERSISTENCE_TICKS = 3;
+export const CRITICAL_COOLDOWN_MS = 10_000;
+
+export interface RiskHysteresisState {
+  effectiveRisk: RiskLevel;
+  consecutiveCriticalTicks: number;
+  criticalHoldUntilMs: number;
+}
+
+/**
+ * Temporal hysteresis / debouncing for continuous 1 Hz telemetry streams.
+ * Prevents 1-second single-vehicle outliers or DeepSORT tracking glitches from triggering
+ * Critical buzzer blasts, and prevents rapid LED/Buzzer flickering via cooldown hold.
+ */
+export function applyRiskHysteresis(params: {
+  rawRisk: RiskLevel;
+  vehicleCount: number;
+  nowMs: number;
+  prev?: RiskHysteresisState;
+  persistenceTicks?: number;
+  cooldownMs?: number;
+}): { effectiveRisk: RiskLevel; nextState: RiskHysteresisState } {
+  const {
+    rawRisk,
+    vehicleCount,
+    nowMs,
+    prev,
+    persistenceTicks = CRITICAL_PERSISTENCE_TICKS,
+    cooldownMs = CRITICAL_COOLDOWN_MS,
+  } = params;
+
+  // Zero-vehicle guard: never hold or escalate Critical acoustic alarm on an empty road
+  const gatedRisk: RiskLevel =
+    rawRisk === "Critical" && vehicleCount <= 0 ? "High" : rawRisk;
+
+  const prevEffective: RiskLevel = prev?.effectiveRisk ?? "Low";
+  const prevTicks = prev?.consecutiveCriticalTicks ?? 0;
+  const prevHoldUntil = prev?.criticalHoldUntilMs ?? 0;
+
+  if (gatedRisk === "Critical") {
+    const nextTicks = prevTicks + 1;
+    if (prevEffective === "Critical" || nextTicks >= persistenceTicks) {
+      const nextState: RiskHysteresisState = {
+        effectiveRisk: "Critical",
+        consecutiveCriticalTicks: nextTicks,
+        criticalHoldUntilMs: nowMs + cooldownMs,
+      };
+      return { effectiveRisk: "Critical", nextState };
+    }
+    const nextState: RiskHysteresisState = {
+      effectiveRisk: "High",
+      consecutiveCriticalTicks: nextTicks,
+      criticalHoldUntilMs: prevHoldUntil,
+    };
+    return { effectiveRisk: "High", nextState };
+  }
+
+  // Cooldown hold when stepping down from active Critical while vehicles are present
+  if (prevEffective === "Critical" && vehicleCount > 0 && nowMs < prevHoldUntil) {
+    const nextState: RiskHysteresisState = {
+      effectiveRisk: "Critical",
+      consecutiveCriticalTicks: 0,
+      criticalHoldUntilMs: prevHoldUntil,
+    };
+    return { effectiveRisk: "Critical", nextState };
+  }
+
+  const nextState: RiskHysteresisState = {
+    effectiveRisk: gatedRisk,
+    consecutiveCriticalTicks: 0,
+    criticalHoldUntilMs: 0,
+  };
+  return { effectiveRisk: gatedRisk, nextState };
+}
 
 export interface LastValidReading {
   value: number;
@@ -281,12 +355,22 @@ export function evaluateRiskML(
   };
 
   // Enforce domain safety guardrails for extreme weather/traffic combinations (Tabel 3.2)
-  if (R >= 28 && (L <= 250 || St >= 58 || D >= 48)) {
+  // Zero-vehicle suppression (D === 0): keep environmental warning at High (LED only), never Critical acoustic alarm
+  if (D >= 1 && R >= 28 && (L <= 250 || St >= 58 || D >= 48)) {
     rawExp.Critical *= 4.0;
+  } else if (D === 0 && R >= 20) {
+    rawExp.High += rawExp.Critical;
+    rawExp.Critical = 0;
+    rawExp.High *= 2.8;
   } else if (R >= 12 && (D >= 32 || St >= 45)) {
     rawExp.High *= 2.8;
   } else if (R < 0.5 && D <= 18 && L >= 5000 && !speedCheck.isOverLimit) {
     rawExp.Low *= 2.8;
+  }
+
+  if (D === 0 && rawExp.Critical > 0) {
+    rawExp.High += rawExp.Critical;
+    rawExp.Critical = 0;
   }
 
   const total = rawExp.Low + rawExp.Moderate + rawExp.High + rawExp.Critical || 1;
@@ -437,7 +521,9 @@ export function buildActuatorPayload(params: {
       : false;
 
   if (riskLevel === "High") {
-    if (features.R >= 10) {
+    if (features.R >= 10 && features.D === 0) {
+      ledMessage = "WASPADA JALAN LICIN - KURANGI KECEPATAN";
+    } else if (features.R >= 10) {
       ledMessage = "WASPADA JALAN LICIN & PADAT - KURANGI KECEPATAN";
     } else if (isOverSpeed && features.D < 24) {
       ledMessage = "PERINGATAN KECEPATAN TINGGI - PATUHI BATAS SEGMEN";
@@ -458,7 +544,7 @@ export function buildActuatorPayload(params: {
     command_id: `auto-${nodeId}-${Date.now()}`,
     node_id: nodeId,
     risk_level: riskLevel,
-    buzzer_active: meta.activatesBuzzer,
+    buzzer_active: meta.activatesBuzzer && features.D > 0,
     led_message: ledMessage,
     triggered_by: "AUTO_ML",
     timestamp,
