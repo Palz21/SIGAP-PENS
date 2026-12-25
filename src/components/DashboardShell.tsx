@@ -266,9 +266,21 @@ export function DashboardShell() {
                       ? globalHazard.hasCritical
                         ? "var(--risk-critical-ink)"
                         : "var(--risk-high-ink)"
-                      : "var(--risk-low-ink)",
+                      : "var(--text-secondary)",
                 }}
               >
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{
+                    backgroundColor:
+                      globalHazard.urgentCount > 0
+                        ? globalHazard.hasCritical
+                          ? "var(--risk-critical)"
+                          : "var(--risk-high)"
+                        : "var(--risk-low)",
+                  }}
+                  aria-hidden="true"
+                />
                 <span>
                   {globalHazard.urgentCount > 0
                     ? `${globalHazard.urgentCount} High/Critical`
@@ -299,7 +311,7 @@ export function DashboardShell() {
         <div
           className={
             isOperator
-              ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1.52fr)_minmax(0,1fr)] gap-3 items-stretch"
+              ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_390px] gap-3 items-stretch"
               : "flex-1 flex flex-col w-full"
           }
         >

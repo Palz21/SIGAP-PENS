@@ -112,14 +112,19 @@ function computeTrendLabel(current: number, baseline: number | undefined, key: F
   return diff > 0 ? `+${formatted}` : `${formatted}`;
 }
 
-const SPARKLINE_COLOR: Record<FeatureKey, string> = {
-  T: "#EF4444",
-  RH: "#22C55E",
-  L: "#EAB308",
-  R: "#38BDF8",
-  D: "#A855F7",
-  St: "#F97316",
-};
+function getSparklineStroke(
+  key: FeatureKey,
+  frame: FusedTelemetryFrame,
+  isImputed: boolean
+): string {
+  if (isImputed) return "var(--imputed-ink)";
+  if (key === "R" && frame.features.R >= 5) return "var(--risk-high)";
+  if (key === "RH" && frame.features.RH >= 88) return "var(--risk-moderate)";
+  if (key === "T" && frame.features.T > 35) return "var(--risk-moderate)";
+  if (key === "L" && frame.features.L < 100) return "var(--risk-moderate)";
+  if (key === "D" && frame.features.D >= 22) return "var(--risk-high)";
+  return "var(--text-muted)";
+}
 
 function buildMiniSparkline(values: number[], width = 120, height = 22): string {
   if (values.length < 2) return "";
@@ -316,7 +321,7 @@ export function TelemetryGrid() {
                           ? overSpeedSevere
                             ? "var(--risk-critical)"
                             : "var(--risk-high)"
-                          : "var(--risk-low)",
+                          : "var(--text-muted)",
                       }}
                     />
                     <div
@@ -338,7 +343,7 @@ export function TelemetryGrid() {
                   <path
                     d={sparkPath}
                     fill="none"
-                    stroke={isImputed ? "var(--imputed-ink)" : SPARKLINE_COLOR[spec.key]}
+                    stroke={getSparklineStroke(spec.key, frame, isImputed)}
                     strokeWidth="1.5"
                     strokeLinejoin="round"
                     strokeLinecap="round"
@@ -362,13 +367,13 @@ export function TelemetryGrid() {
               {speedCompliance ? (
                 <div
                   data-testid="speed-limit-status"
-                  className="text-[10px] font-semibold flex items-center gap-1 min-w-0"
+                  className="text-[10px] font-medium flex items-center gap-1 min-w-0"
                   style={{
                     color: speedCompliance.isOverLimit
                       ? overSpeedSevere
                         ? "var(--risk-critical-ink)"
                         : "var(--risk-high-ink)"
-                      : "var(--risk-low-ink)",
+                      : "var(--text-secondary)",
                   }}
                 >
                   {speedCompliance.isOverLimit ? (

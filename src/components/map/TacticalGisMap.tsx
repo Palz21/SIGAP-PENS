@@ -1003,10 +1003,10 @@ export function TacticalGisMap() {
       }}
     >
       {/* Map Canvas Container */}
-      <div className="relative flex-1 w-full min-h-[340px] md:min-h-[400px] flex flex-col">
+      <div className="relative flex-1 w-full min-h-[380px] md:min-h-[400px] flex flex-col">
         <div
           ref={containerRef}
-          className="w-full flex-1 min-h-[340px]"
+          className="w-full flex-1 min-h-[380px]"
           data-testid="gis-map-canvas"
         />
 
@@ -1025,22 +1025,28 @@ export function TacticalGisMap() {
         {/* Operator Top-Left Compact Risk Legend & Segment Readout */}
         {!isPublic ? (
           <div
-            className="gis-hud-glass absolute top-3 left-3 z-10 flex flex-col gap-2 max-w-[calc(100%-74px)] rounded-[6px] border px-3 py-2"
+            className="gis-hud-glass absolute top-3 left-3 z-10 flex flex-col gap-1.5 max-w-[calc(100%-74px)] rounded-[6px] border px-2.5 py-1.5"
             style={{
-              borderColor: "var(--border-strong)",
+              borderColor: "var(--border-subtle)",
             }}
           >
-            <div className="flex items-center justify-between gap-3">
-              <span
-                className="text-xs font-semibold tracking-wide uppercase"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                Koridor Surabaya / PENS
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="hidden sm:flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
+                {(["Low", "Moderate", "High", "Critical"] as RiskLevel[]).map((level) => (
+                  <span key={level} className="inline-flex items-center gap-1 font-medium" style={{ color: "var(--text-secondary)" }}>
+                    <span
+                      className="inline-block w-2 h-2 rounded-full"
+                      style={{ backgroundColor: RISK_METADATA[level].colorBright }}
+                      aria-hidden="true"
+                    />
+                    <span>{level}</span>
+                  </span>
+                ))}
+              </div>
               <button
                 type="button"
                 onClick={handleRecenterAll}
-                className="text-xs font-medium px-2.5 py-1 min-h-[44px] rounded-[4px] border transition-colors"
+                className="text-[11px] font-medium px-2 min-h-[44px] rounded-[4px] border transition-colors"
                 style={{
                   backgroundColor: "var(--bg-elevated)",
                   borderColor: "var(--border-subtle)",
@@ -1050,41 +1056,36 @@ export function TacticalGisMap() {
                 Reset Fokus
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
-              {(["Low", "Moderate", "High", "Critical"] as RiskLevel[]).map((level) => (
-                <span key={level} className="inline-flex items-center gap-1.5 font-medium">
-                  <span
-                    className="inline-block w-2.5 h-2.5 rounded-full"
-                    style={{ backgroundColor: RISK_METADATA[level].colorBright }}
-                    aria-hidden="true"
-                  />
-                  <span>{level}</span>
-                </span>
-              ))}
-            </div>
             {selectedNode && selectedFrame ? (
               <div
-                className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-1.5 border-t text-[11px] font-mono-num"
-                style={{ borderColor: "var(--border-subtle)", color: "var(--text-secondary)" }}
+                className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1 border-t text-[11px] font-mono-num"
+                style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
                 data-testid="map-selected-segment-summary"
               >
                 <strong style={{ color: "var(--text-primary)" }}>{selectedNode.node_id}</strong>
-                <span style={{ color: RISK_METADATA[selectedRisk].colorBright }}>
-                  {selectedRisk} ({selectedFrame.ml_prediction.confidence.toFixed(0)}%)
+                <span
+                  style={{
+                    color:
+                      selectedRisk === "Low"
+                        ? "var(--text-secondary)"
+                        : RISK_METADATA[selectedRisk].colorBright,
+                  }}
+                >
+                  {selectedRisk} {selectedFrame.ml_prediction.confidence.toFixed(0)}%
                 </span>
-                <span>R:{selectedFrame.features.R.toFixed(1)}mm/j</span>
+                <span>R {selectedFrame.features.R.toFixed(1)}</span>
                 <span>
-                  D:{selectedFrame.features.D}/{selectedNode.roi_distance_m}m
+                  D {selectedFrame.features.D}/{selectedNode.roi_distance_m}m
                 </span>
                 <span
                   style={{
                     color: selectedSpeedEval?.isOverLimit
                       ? "var(--risk-critical-ink)"
-                      : "var(--text-secondary)",
+                      : "var(--text-muted)",
                     fontWeight: selectedSpeedEval?.isOverLimit ? 700 : 400,
                   }}
                 >
-                  St:{selectedFrame.features.St.toFixed(1)}/{selectedNode.speed_limit_kmh}km/j
+                  St {selectedFrame.features.St.toFixed(1)}/{selectedNode.speed_limit_kmh}
                 </span>
               </div>
             ) : null}
@@ -1265,35 +1266,27 @@ export function TacticalGisMap() {
         />
       ) : null}
 
-      {/* Mode Operator: Accessible Corridor Segment Selector Strip (Bottom) */}
+      {/* Mode Operator: Clean Hairline Corridor Selector Strip (Bottom) */}
       {!isPublic ? (
         <div
-          className="border-t px-2.5 py-2"
+          className="border-t"
           style={{
             backgroundColor: "var(--bg-surface)",
             borderColor: "var(--border-subtle)",
           }}
         >
-          <div className="flex items-center justify-between gap-2 mb-1.5 px-0.5">
-            <span className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
-              Titik Blackspot Aktif ({nodes.length})
-            </span>
-            {selectedNode ? (
-              <span className="font-mono-num text-[11px]" style={{ color: "var(--text-muted)" }}>
-                {selectedNode.latitude.toFixed(4)}, {selectedNode.longitude.toFixed(4)}
-              </span>
-            ) : null}
-          </div>
           <div
-            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2"
+            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-px"
             role="listbox"
             aria-label="Pilih titik blackspot"
+            style={{ backgroundColor: "var(--border-subtle)" }}
           >
             {nodes.map((node) => {
               const frame = latestByNode[node.node_id];
               const risk: RiskLevel = frame?.ml_prediction.risk_level ?? "Low";
               const isSelected = node.node_id === selectedNodeId;
               const riskColor = RISK_METADATA[risk].colorBright;
+              const isUrgent = risk === "High" || risk === "Critical";
 
               return (
                 <button
@@ -1302,10 +1295,10 @@ export function TacticalGisMap() {
                   role="option"
                   aria-selected={isSelected}
                   onClick={() => handleSelectAndFocus(node)}
-                  className="flex items-center justify-between gap-2 text-left px-2.5 py-2 min-h-[44px] rounded-[4px] border transition-colors"
+                  className="flex items-center justify-between gap-2 text-left px-3 py-2 min-h-[44px] border-t-2 transition-colors"
                   style={{
-                    backgroundColor: isSelected ? "var(--accent-signal-bg)" : "var(--bg-elevated)",
-                    borderColor: isSelected ? "var(--accent-signal)" : "var(--border-subtle)",
+                    backgroundColor: isSelected ? "var(--bg-elevated)" : "var(--bg-surface)",
+                    borderTopColor: isSelected ? "var(--accent-signal)" : "transparent",
                     color: "var(--text-primary)",
                   }}
                 >
@@ -1322,33 +1315,30 @@ export function TacticalGisMap() {
                     </div>
                     <p
                       className="text-[11px] truncate mt-0.5 m-0"
-                      style={{ color: "var(--text-secondary)" }}
+                      style={{ color: "var(--text-muted)" }}
                     >
                       {node.location_name}
                     </p>
                   </div>
                   <span
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold shrink-0 px-1.5 py-0.5 rounded-[3px]"
+                    className="inline-flex items-center gap-1 font-mono-num text-[10px] font-semibold shrink-0 px-1.5 py-0.5 rounded-[3px]"
                     style={{
                       color:
                         risk === "Low"
-                          ? "var(--risk-low-ink)"
+                          ? "var(--text-muted)"
                           : risk === "Moderate"
                             ? "var(--risk-moderate-ink)"
                             : risk === "High"
                               ? "var(--risk-high-ink)"
                               : "var(--risk-critical-ink)",
-                      backgroundColor:
-                        risk === "Low"
-                          ? "var(--risk-low-bg)"
-                          : risk === "Moderate"
-                            ? "var(--risk-moderate-bg)"
-                            : risk === "High"
-                              ? "var(--risk-high-bg)"
-                              : "var(--risk-critical-bg)",
+                      backgroundColor: isUrgent
+                        ? risk === "High"
+                          ? "var(--risk-high-bg)"
+                          : "var(--risk-critical-bg)"
+                        : "transparent",
                     }}
                   >
-                    <RiskIcon level={risk} size={12} />
+                    <RiskIcon level={risk} size={11} />
                     <span>{RISK_METADATA[risk].shortCode}</span>
                   </span>
                 </button>

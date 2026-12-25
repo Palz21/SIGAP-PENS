@@ -72,7 +72,7 @@ export function ActuatorMirrorPanel() {
       if (ev.key === "Tab" && confirmDialogRef.current) {
         const focusables = Array.from(
           confirmDialogRef.current.querySelectorAll<HTMLElement>(
-            'button:not(:disabled), [tabindex]:not([tabindex="-1"])'
+            'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
           )
         );
         if (focusables.length === 0) return;
@@ -123,7 +123,7 @@ export function ActuatorMirrorPanel() {
 
   const nodeCommands = actuatorCommands
     .filter((c) => c.node_id === selectedNodeId)
-    .slice(0, 4);
+    .slice(0, 3);
 
   const handleConfirmOverride = async () => {
     setSubmitting(true);
@@ -146,7 +146,7 @@ export function ActuatorMirrorPanel() {
   return (
     <section
       aria-label="Cermin Aktuator Lokal dan Manual Override"
-      className="rounded-[6px] border p-4 flex flex-col gap-3"
+      className="rounded-[6px] border p-3.5 flex flex-col gap-2.5"
       style={{
         backgroundColor: "var(--bg-surface)",
         borderColor: "var(--border-subtle)",
@@ -157,7 +157,11 @@ export function ActuatorMirrorPanel() {
           <h2 className="text-[13px] font-semibold m-0" style={{ color: "var(--text-primary)" }}>
             Aktuator lokal
           </h2>
-          <span className="font-mono-num text-[11px] truncate" style={{ color: "var(--text-muted)" }}>
+          <span
+            className="font-mono-num text-[11px] truncate"
+            style={{ color: "var(--text-muted)" }}
+            title="Topik downlink MQTT aktuator lapangan"
+          >
             traffic/blackspot/alert
           </span>
         </div>
@@ -176,13 +180,13 @@ export function ActuatorMirrorPanel() {
       </div>
 
       {/* Physical LED Warning Board Mirror */}
-      <div className="led-matrix-panel rounded-[6px] p-3 flex flex-col gap-2">
+      <div className="led-matrix-panel rounded-[6px] px-3 py-2.5 flex flex-col gap-1.5">
         <div className="flex items-center justify-between text-[10px] font-mono-num uppercase tracking-wider text-slate-400">
-          <span>LED Warning Board ({selectedNodeId})</span>
-          <span>{ledActiveStatus ? "DISPLAY PERINGATAN AKTIF" : "MODE STANDBY"}</span>
+          <span>LED VMS ({selectedNodeId})</span>
+          <span>{ledActiveStatus ? "PERINGATAN AKTIF" : "STANDBY"}</span>
         </div>
         <div
-          className={`font-mono-num text-sm sm:text-base font-bold tracking-wider uppercase leading-snug min-h-[44px] flex items-center ${ledGlowClass}`}
+          className={`font-mono-num text-[13px] sm:text-sm font-bold tracking-wider uppercase leading-snug min-h-[38px] flex items-center ${ledGlowClass}`}
           data-testid="led-board-message"
           aria-live="polite"
         >
@@ -190,9 +194,14 @@ export function ActuatorMirrorPanel() {
         </div>
       </div>
 
-      {/* Buzzer Hardware Status Row */}
+      {/* Buzzer Status + Calm Manual Override Action Row (Progressive Disclosure) */}
       <div
-        className="rounded-[4px] border px-3 py-2.5 flex items-center justify-between gap-3"
+        className="rounded-[4px] border px-3 py-2 flex items-center justify-between gap-2"
+        title={
+          actuator.buzzer_active
+            ? "Buzzer aktif simultan bersama LED Warning Board"
+            : "Buzzer mati; aktif otomatis hanya pada level Critical"
+        }
         style={{
           backgroundColor: actuator.buzzer_active
             ? "var(--risk-critical-bg)"
@@ -202,7 +211,7 @@ export function ActuatorMirrorPanel() {
             : "var(--border-subtle)",
         }}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <span
             className={actuator.buzzer_active ? "buzzer-active-pulse" : ""}
             style={{
@@ -211,49 +220,86 @@ export function ActuatorMirrorPanel() {
                 : "var(--text-muted)",
             }}
           >
-            <BuzzerHornIcon size={20} />
+            <BuzzerHornIcon size={17} />
           </span>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold">Buzzer Peringatan Lapangan</p>
-            <p className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
-              {actuator.buzzer_active
-                ? "Aktif simultan bersama LED Warning Board"
-                : "Mati (hanya aktif otomatis pada level Critical)"}
-            </p>
-          </div>
+          <span className="text-xs font-medium truncate" style={{ color: "var(--text-primary)" }}>
+            Buzzer
+          </span>
+          <span
+            className="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded-[3px] border shrink-0"
+            data-testid="buzzer-status-badge"
+            style={{
+              backgroundColor: actuator.buzzer_active
+                ? "var(--risk-critical)"
+                : "var(--bg-surface)",
+              borderColor: actuator.buzzer_active
+                ? "var(--risk-critical)"
+                : "var(--border-subtle)",
+              color: actuator.buzzer_active ? "#FFFFFF" : "var(--text-muted)",
+            }}
+          >
+            {actuator.buzzer_active ? "BUZZER ON" : "BUZZER OFF"}
+          </span>
         </div>
-        <span
-          className="font-mono-num text-xs font-bold px-2.5 py-1 rounded-[4px] border shrink-0"
-          data-testid="buzzer-status-badge"
-          style={{
-            backgroundColor: actuator.buzzer_active
-              ? "var(--risk-critical)"
-              : "var(--bg-surface)",
-            borderColor: actuator.buzzer_active
-              ? "var(--risk-critical)"
-              : "var(--border-strong)",
-            color: actuator.buzzer_active ? "#FFFFFF" : "var(--text-secondary)",
-          }}
-        >
-          {actuator.buzzer_active ? "BUZZER ON" : "BUZZER OFF"}
-        </span>
+
+        {isOperator ? (
+          <button
+            ref={triggerBtnRef}
+            type="button"
+            onClick={() => setConfirmOpen(true)}
+            data-testid="open-override-confirm-btn"
+            className="min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold shrink-0 transition-colors"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-strong)",
+              color: "var(--text-primary)",
+            }}
+          >
+            Manual Override
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={openOperatorPinModal}
+            data-testid="actuator-unlock-operator-btn"
+            title="Mode Publik Read-Only: otorisasi PIN untuk mengendalikan aktuator"
+            className="min-h-[44px] px-2.5 rounded-[4px] border text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-subtle)",
+              color: "var(--text-secondary)",
+            }}
+          >
+            <LockKeyholeIcon size={13} />
+            <span>Kunci Operator</span>
+          </button>
+        )}
       </div>
+
+      {!isOperator ? (
+        <span data-testid="actuator-public-lock" className="sr-only">
+          Manual Override Dikunci (Mode Publik Read-Only)
+        </span>
+      ) : null}
+
+      {overrideFeedback && isOperator ? (
+        <p className="text-[11px] m-0" style={{ color: "var(--text-secondary)" }} role="status">
+          {overrideFeedback}
+        </p>
+      ) : null}
 
       {/* Active Manual Override Reset Banner */}
       {manualOverride?.active ? (
         <div
-          className="rounded-[4px] border p-2.5 flex flex-wrap items-center justify-between gap-2"
+          className="rounded-[4px] border px-3 py-2 flex flex-wrap items-center justify-between gap-2"
           style={{
             backgroundColor: "var(--risk-high-bg)",
             borderColor: "var(--risk-high-border)",
           }}
         >
           <div className="text-xs">
-            <p className="font-semibold" style={{ color: "var(--risk-high-ink)" }}>
-              Manual Override sedang menahan kendali aktuator
-            </p>
-            <p className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
-              Diaktifkan pukul {formatClock(manualOverride.activated_at)}
+            <p className="font-semibold m-0" style={{ color: "var(--risk-high-ink)" }}>
+              Override aktif ({formatClock(manualOverride.activated_at)})
             </p>
           </div>
           {isOperator ? (
@@ -261,18 +307,18 @@ export function ActuatorMirrorPanel() {
               type="button"
               onClick={() => void resetManualOverride(selectedNodeId)}
               data-testid="reset-override-btn"
-              className="px-3 py-2 min-h-[44px] rounded-[4px] border text-xs font-semibold"
+              className="px-2.5 min-h-[44px] rounded-[4px] border text-xs font-semibold"
               style={{
                 backgroundColor: "var(--bg-surface)",
                 borderColor: "var(--border-strong)",
                 color: "var(--text-primary)",
               }}
             >
-              Reset ke Otomatis (AUTO_ML)
+              Reset AUTO_ML
             </button>
           ) : (
             <span className="text-[11px] font-medium" style={{ color: "var(--text-secondary)" }}>
-              Reset dikunci (khusus Operator)
+              Khusus Operator
             </span>
           )}
         </div>
@@ -281,7 +327,7 @@ export function ActuatorMirrorPanel() {
       {secondaryOverrideIds.length > 0 ? (
         <div
           data-testid="secondary-node-override-banner"
-          className="rounded-[4px] border px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+          className="rounded-[4px] border px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs"
           style={{
             backgroundColor: "var(--imputed-bg)",
             borderColor: "var(--imputed-border)",
@@ -289,13 +335,13 @@ export function ActuatorMirrorPanel() {
           }}
         >
           <span>
-            Manual Override aktif pada titik lain:{" "}
+            Override aktif di{" "}
             <strong className="font-mono-num">{secondaryOverrideIds.join(", ")}</strong>
           </span>
           <button
             type="button"
             onClick={() => setSelectedNodeId(secondaryOverrideIds[0]!)}
-            className="min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold"
+            className="min-h-[44px] px-2.5 rounded-[4px] border text-xs font-semibold"
             style={{
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--border-strong)",
@@ -307,192 +353,14 @@ export function ActuatorMirrorPanel() {
         </div>
       ) : null}
 
-      {/* Manual Override / Field Calibration Form (Operator Mode) vs Locked Card (Public Read-Only Mode) */}
-      {isOperator ? (
-        <div
-          className="rounded-[4px] border p-3 flex flex-col gap-2.5"
-          style={{
-            backgroundColor: "var(--bg-elevated)",
-            borderColor: "var(--border-subtle)",
-          }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold">Manual Override / Uji Kalibrasi Lapangan</h3>
-            <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-              Konfirmasi 2 langkah
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="override-risk-select" className="text-[11px] font-medium" style={{ color: "var(--text-secondary)" }}>
-                Level Peringatan Uji
-              </label>
-              <select
-                id="override-risk-select"
-                value={overrideRisk}
-                onChange={(e) => {
-                  const next = e.target.value as RiskLevel;
-                  setOverrideRisk(next);
-                  setOverrideBuzzer(next === "Critical");
-                }}
-                className="min-h-[44px] px-2.5 rounded-[4px] border text-xs"
-                style={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-strong)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                <option value="High">High (LED Warning Board saja)</option>
-                <option value="Critical">Critical (Buzzer + LED Simultan)</option>
-                <option value="Moderate">Moderate (Peringatan Dini)</option>
-                <option value="Low">Low (Status Normal)</option>
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <span className="text-[11px] font-medium" style={{ color: "var(--text-secondary)" }}>
-                Aktivasi Buzzer Fisik
-              </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={overrideBuzzer}
-                onClick={() => setOverrideBuzzer((v) => !v)}
-                className="min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold flex items-center justify-between"
-                style={{
-                  backgroundColor: overrideBuzzer ? "var(--risk-critical-bg)" : "var(--bg-surface)",
-                  borderColor: overrideBuzzer ? "var(--risk-critical-border)" : "var(--border-strong)",
-                  color: overrideBuzzer ? "var(--risk-critical-ink)" : "var(--text-primary)",
-                }}
-              >
-                <span>{overrideBuzzer ? "Buzzer Aktif (ON)" : "Buzzer Mati (OFF)"}</span>
-                <span className="font-mono-num text-[11px]">{overrideBuzzer ? "TRUE" : "FALSE"}</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label htmlFor="override-led-input" className="text-[11px] font-medium" style={{ color: "var(--text-secondary)" }}>
-              Pesan LED Warning Board
-            </label>
-            <input
-              id="override-led-input"
-              type="text"
-              value={overrideMessage}
-              onChange={(e) => setOverrideMessage(e.target.value)}
-              maxLength={96}
-              placeholder="Ketik pesan papan LED lapangan..."
-              className="min-h-[44px] px-2.5 rounded-[4px] border font-mono-num text-xs"
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-strong)",
-                color: "var(--text-primary)",
-              }}
-            />
-            <div className="flex flex-wrap gap-1.5 mt-1">
-              {PRESET_LED_MESSAGES.slice(0, 2).map((msg, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => setOverrideMessage(msg)}
-                  className="text-[11px] px-2.5 py-1.5 min-h-[44px] rounded-[3px] border text-left truncate max-w-full"
-                  style={{
-                    backgroundColor: "var(--bg-surface)",
-                    borderColor: "var(--border-subtle)",
-                    color: "var(--text-secondary)",
-                  }}
-                >
-                  Preset {i + 1}: {msg.slice(0, 32)}...
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label htmlFor="override-note-input" className="text-[11px] font-medium" style={{ color: "var(--text-secondary)" }}>
-              Catatan Uji Lapangan (opsional)
-            </label>
-            <input
-              id="override-note-input"
-              type="text"
-              value={operatorNote}
-              onChange={(e) => setOperatorNote(e.target.value)}
-              placeholder="Contoh: Uji jangkauan suara buzzer 30 meter"
-              className="min-h-[44px] px-2.5 rounded-[4px] border text-xs"
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-strong)",
-                color: "var(--text-primary)",
-              }}
-            />
-          </div>
-
-          <button
-            ref={triggerBtnRef}
-            type="button"
-            onClick={() => setConfirmOpen(true)}
-            data-testid="open-override-confirm-btn"
-            className="min-h-[44px] px-4 rounded-[4px] border text-xs font-semibold"
-            style={{
-              backgroundColor: "var(--risk-high)",
-              borderColor: "var(--risk-high)",
-              color: "#FFFFFF",
-            }}
-          >
-            Siapkan Perintah Manual Override
-          </button>
-
-          {overrideFeedback ? (
-            <p className="text-[11px]" style={{ color: "var(--text-secondary)" }} role="status">
-              {overrideFeedback}
-            </p>
-          ) : null}
-        </div>
-      ) : (
-        <div
-          data-testid="actuator-public-lock"
-          className="rounded-[4px] border p-3 flex flex-col gap-2"
-          style={{
-            backgroundColor: "var(--bg-elevated)",
-            borderColor: "var(--border-strong)",
-          }}
-        >
-          <div className="flex items-center gap-2">
-            <LockKeyholeIcon size={16} style={{ color: "var(--risk-moderate-ink)" }} />
-            <h3 className="text-xs font-semibold m-0">
-              Manual Override Dikunci (Mode Publik Read-Only)
-            </h3>
-          </div>
-          <p className="text-xs m-0 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-            Pengguna publik tetap dapat memantau pesan aktual LED Warning Board dan status Buzzer secara real-time, namun pengiriman sinyal paksa ke topik MQTT <code className="font-mono-num">traffic/blackspot/alert</code> dibatasi khusus Operator berwenang.
-          </p>
-          <div>
-            <button
-              type="button"
-              onClick={openOperatorPinModal}
-              data-testid="actuator-unlock-operator-btn"
-              className="min-h-[44px] px-3.5 rounded-[4px] border text-xs font-semibold"
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-strong)",
-                color: "var(--text-primary)",
-              }}
-            >
-              Otorisasi Mode Operator (PIN)
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Recent Downlink Command Log */}
-      <div className="flex flex-col gap-1.5 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-        <span className="text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
-          Riwayat perintah downlink ({nodeCommands.length})
+      <div className="flex flex-col gap-1 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+        <span className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+          Riwayat downlink ({nodeCommands.length})
         </span>
         {nodeCommands.length === 0 ? (
           <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
-            Belum ada perintah downlink tercatat pada node ini.
+            Belum ada perintah downlink.
           </p>
         ) : (
           <ul className="flex flex-col divide-y m-0 p-0 list-none" style={{ borderColor: "var(--border-subtle)" }}>
@@ -508,15 +376,12 @@ export function ActuatorMirrorPanel() {
                   </span>
                   <div className="flex items-center gap-1.5">
                     <RiskBadge level={cmd.risk_level} size="sm" showIndonesian={false} />
-                    <span className="font-mono-num font-semibold" style={{ color: "var(--text-secondary)" }}>
-                      {cmd.triggered_by}
-                    </span>
-                    <span className="font-mono-num">
-                      {cmd.buzzer_active ? "BUZZER:ON" : "BUZZER:OFF"}
+                    <span className="font-mono-num" style={{ color: "var(--text-muted)" }}>
+                      {cmd.buzzer_active ? "BUZZ:ON" : "BUZZ:OFF"}
                     </span>
                   </div>
                 </div>
-                <p className="font-mono-num truncate m-0" style={{ color: "var(--text-primary)" }}>
+                <p className="font-mono-num truncate m-0" style={{ color: "var(--text-secondary)" }}>
                   {cmd.led_message}
                 </p>
               </li>
@@ -525,7 +390,7 @@ export function ActuatorMirrorPanel() {
         )}
       </div>
 
-      {/* Step 2 Confirmation Modal (Escape to close, explicit hardware warning) */}
+      {/* Progressive Disclosure Modal: Manual Override Configuration + Step 2 Confirmation */}
       {confirmOpen && isOperator ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
@@ -543,22 +408,136 @@ export function ActuatorMirrorPanel() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="override-confirm-title"
-            className="w-full max-w-lg rounded-[6px] border p-4 flex flex-col gap-3"
+            className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-[6px] border p-4 flex flex-col gap-3"
             style={{
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--risk-critical-border)",
             }}
           >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h3 id="override-confirm-title" className="text-sm font-bold">
-                  Konfirmasi Langkah 2: Kirim Manual Override ke Aktuator
-                </h3>
-                <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
-                  Perintah ini akan dikirim ke topik MQTT <code className="font-mono-num">traffic/blackspot/alert</code> untuk node{" "}
-                  <strong className="font-mono-num">{selectedNodeId}</strong> dan langsung menggerakkan LED/Buzzer lapangan.
-                </p>
+            <div>
+              <h3 id="override-confirm-title" className="text-sm font-bold m-0">
+                Manual Override Aktuator ({selectedNodeId})
+              </h3>
+              <p className="text-xs mt-1 m-0" style={{ color: "var(--text-secondary)" }}>
+                Mengirim perintah langsung ke <code className="font-mono-num">traffic/blackspot/alert</code> untuk kalibrasi atau darurat lapangan.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="override-risk-select"
+                  className="text-[11px] font-medium"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  Level Peringatan Uji
+                </label>
+                <select
+                  id="override-risk-select"
+                  value={overrideRisk}
+                  onChange={(e) => {
+                    const next = e.target.value as RiskLevel;
+                    setOverrideRisk(next);
+                    setOverrideBuzzer(next === "Critical");
+                  }}
+                  className="min-h-[44px] px-2.5 rounded-[4px] border text-xs"
+                  style={{
+                    backgroundColor: "var(--bg-elevated)",
+                    borderColor: "var(--border-strong)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="Critical">Critical (Buzzer + LED)</option>
+                  <option value="High">High (LED Warning Board)</option>
+                  <option value="Moderate">Moderate (Peringatan Dini)</option>
+                  <option value="Low">Low (Status Normal)</option>
+                </select>
               </div>
+
+              <div className="flex flex-col gap-1">
+                <span className="text-[11px] font-medium" style={{ color: "var(--text-secondary)" }}>
+                  Aktivasi Buzzer Fisik
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={overrideBuzzer}
+                  onClick={() => setOverrideBuzzer((v) => !v)}
+                  className="min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold flex items-center justify-between"
+                  style={{
+                    backgroundColor: overrideBuzzer ? "var(--risk-critical-bg)" : "var(--bg-elevated)",
+                    borderColor: overrideBuzzer ? "var(--risk-critical-border)" : "var(--border-strong)",
+                    color: overrideBuzzer ? "var(--risk-critical-ink)" : "var(--text-primary)",
+                  }}
+                >
+                  <span>{overrideBuzzer ? "Buzzer ON" : "Buzzer OFF"}</span>
+                  <span className="font-mono-num text-[11px]">{overrideBuzzer ? "TRUE" : "FALSE"}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="override-led-input"
+                className="text-[11px] font-medium"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Pesan LED Warning Board
+              </label>
+              <input
+                id="override-led-input"
+                type="text"
+                value={overrideMessage}
+                onChange={(e) => setOverrideMessage(e.target.value)}
+                maxLength={96}
+                placeholder="Ketik pesan papan LED lapangan..."
+                className="min-h-[44px] px-2.5 rounded-[4px] border font-mono-num text-xs"
+                style={{
+                  backgroundColor: "var(--bg-elevated)",
+                  borderColor: "var(--border-strong)",
+                  color: "var(--text-primary)",
+                }}
+              />
+              <div className="flex flex-wrap gap-1.5 mt-0.5">
+                {PRESET_LED_MESSAGES.slice(0, 2).map((msg, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setOverrideMessage(msg)}
+                    className="text-[11px] px-2.5 py-1.5 min-h-[44px] rounded-[3px] border text-left truncate max-w-full"
+                    style={{
+                      backgroundColor: "var(--bg-elevated)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    Preset {i + 1}: {msg.slice(0, 30)}...
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="override-note-input"
+                className="text-[11px] font-medium"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Catatan Uji Lapangan (opsional)
+              </label>
+              <input
+                id="override-note-input"
+                type="text"
+                value={operatorNote}
+                onChange={(e) => setOperatorNote(e.target.value)}
+                placeholder="Contoh: Uji jangkauan suara buzzer 30m"
+                className="min-h-[44px] px-2.5 rounded-[4px] border text-xs"
+                style={{
+                  backgroundColor: "var(--bg-elevated)",
+                  borderColor: "var(--border-strong)",
+                  color: "var(--text-primary)",
+                }}
+              />
             </div>
 
             <pre
@@ -566,7 +545,7 @@ export function ActuatorMirrorPanel() {
               style={{
                 backgroundColor: "var(--bg-elevated)",
                 borderColor: "var(--border-subtle)",
-                color: "var(--text-primary)",
+                color: "var(--text-secondary)",
               }}
             >
               {JSON.stringify(

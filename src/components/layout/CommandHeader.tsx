@@ -316,12 +316,12 @@ export function CommandHeader() {
           <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 w-full lg:w-auto lg:shrink-0 min-w-0">
             {/* Access Role Switch: Mode Operator <-> Mode Publik */}
             <div
-              className="inline-flex rounded-[4px] border p-0 gap-0.5"
+              className="inline-flex rounded-[4px] border p-0.5 gap-0.5"
               role="group"
               aria-label="Mode hak akses tampilan"
               style={{
                 backgroundColor: "var(--bg-elevated)",
-                borderColor: "var(--border-strong)",
+                borderColor: "var(--border-subtle)",
               }}
             >
               <button
@@ -330,11 +330,12 @@ export function CommandHeader() {
                 aria-pressed={isOperator}
                 data-testid="access-mode-operator-btn"
                 onClick={handleRequestOperatorUnlock}
-                className="min-h-[44px] px-2.5 rounded-[3px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                className="min-h-[44px] px-2.5 rounded-[3px] border text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                 style={{
-                  backgroundColor: isOperator ? "var(--accent-signal-bg)" : "transparent",
-                  borderColor: isOperator ? "var(--accent-signal)" : "transparent",
-                  color: isOperator ? "var(--accent-signal-ink)" : "var(--text-secondary)",
+                  backgroundColor: isOperator ? "var(--bg-surface)" : "transparent",
+                  borderColor: isOperator ? "var(--border-strong)" : "transparent",
+                  color: isOperator ? "var(--text-primary)" : "var(--text-muted)",
+                  fontWeight: isOperator ? 600 : 500,
                 }}
               >
                 <CheckShieldIcon size={14} />
@@ -346,11 +347,12 @@ export function CommandHeader() {
                 aria-pressed={!isOperator}
                 data-testid="access-mode-public-btn"
                 onClick={switchToPublicMode}
-                className="min-h-[44px] px-2.5 rounded-[3px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                className="min-h-[44px] px-2.5 rounded-[3px] border text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                 style={{
-                  backgroundColor: !isOperator ? "var(--risk-moderate-bg)" : "transparent",
-                  borderColor: !isOperator ? "var(--risk-moderate-border)" : "transparent",
-                  color: !isOperator ? "var(--risk-moderate-ink)" : "var(--text-secondary)",
+                  backgroundColor: !isOperator ? "var(--bg-surface)" : "transparent",
+                  borderColor: !isOperator ? "var(--border-strong)" : "transparent",
+                  color: !isOperator ? "var(--text-primary)" : "var(--text-muted)",
+                  fontWeight: !isOperator ? 600 : 500,
                 }}
               >
                 <LockKeyholeIcon size={14} />
@@ -363,13 +365,13 @@ export function CommandHeader() {
               <>
                 {/* Unified Transport Mode + Live Status Dot & Latency Toggle */}
                 <div
-                  className="inline-flex rounded-[4px] border p-0 gap-0.5"
+                  className="inline-flex rounded-[4px] border p-0.5 gap-0.5"
                   role="group"
                   aria-label="Mode sumber data dan status koneksi"
                   data-testid="transport-status-pill"
                   style={{
                     backgroundColor: "var(--bg-elevated)",
-                    borderColor: "var(--border-strong)",
+                    borderColor: "var(--border-subtle)",
                   }}
                 >
                   <button
@@ -377,11 +379,12 @@ export function CommandHeader() {
                     aria-pressed={mode === "SIMULATOR"}
                     data-testid="mode-btn-simulator"
                     onClick={() => setMode("SIMULATOR")}
-                    className="min-h-[44px] px-2.5 rounded-[3px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                    className="min-h-[44px] px-2.5 rounded-[3px] border text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                     style={{
-                      backgroundColor: mode === "SIMULATOR" ? "var(--accent-signal-bg)" : "transparent",
-                      borderColor: mode === "SIMULATOR" ? "var(--accent-signal)" : "transparent",
-                      color: mode === "SIMULATOR" ? "var(--accent-signal-ink)" : "var(--text-secondary)",
+                      backgroundColor: mode === "SIMULATOR" ? "var(--bg-surface)" : "transparent",
+                      borderColor: mode === "SIMULATOR" ? "var(--border-strong)" : "transparent",
+                      color: mode === "SIMULATOR" ? "var(--text-primary)" : "var(--text-muted)",
+                      fontWeight: mode === "SIMULATOR" ? 600 : 500,
                     }}
                   >
                     {mode === "SIMULATOR" ? (
@@ -394,7 +397,7 @@ export function CommandHeader() {
                     <span>SIMULASI</span>
                     {mode === "SIMULATOR" ? (
                       <>
-                        <span className="font-mono-num text-[11px] opacity-90">
+                        <span className="font-mono-num text-[11px]" style={{ color: "var(--text-muted)" }}>
                           {selectedFrame ? `${selectedFrame.fusion_meta.e2e_latency_ms}ms` : "0ms"}
                         </span>
                         <span className="sr-only">{transportState}</span>
@@ -406,11 +409,22 @@ export function CommandHeader() {
                     aria-pressed={mode === "LIVE"}
                     data-testid="mode-btn-live"
                     onClick={() => setMode("LIVE")}
-                    className="min-h-[44px] px-2.5 rounded-[3px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                    className="min-h-[44px] px-2.5 rounded-[3px] border text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                     style={{
-                      backgroundColor: mode === "LIVE" ? "var(--risk-low-bg)" : "transparent",
-                      borderColor: mode === "LIVE" ? "var(--risk-low-border)" : "transparent",
-                      color: mode === "LIVE" ? "var(--risk-low-ink)" : "var(--text-secondary)",
+                      backgroundColor: mode === "LIVE" ? "var(--bg-surface)" : "transparent",
+                      borderColor:
+                        mode === "LIVE"
+                          ? isDisconnected
+                            ? "var(--risk-critical-border)"
+                            : "var(--border-strong)"
+                          : "transparent",
+                      color:
+                        mode === "LIVE"
+                          ? isDisconnected
+                            ? "var(--risk-critical-ink)"
+                            : "var(--text-primary)"
+                          : "var(--text-muted)",
+                      fontWeight: mode === "LIVE" ? 600 : 500,
                     }}
                   >
                     {mode === "LIVE" ? (
@@ -423,7 +437,7 @@ export function CommandHeader() {
                     <span>LIVE WS</span>
                     {mode === "LIVE" ? (
                       <>
-                        <span className="font-mono-num text-[11px] opacity-90">
+                        <span className="font-mono-num text-[11px]" style={{ color: isDisconnected ? "var(--risk-critical-ink)" : "var(--text-muted)" }}>
                           {transportState === "CONNECTED"
                             ? `${selectedFrame ? selectedFrame.fusion_meta.e2e_latency_ms : 0}ms`
                             : transportState}
